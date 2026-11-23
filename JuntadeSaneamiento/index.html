@@ -190,6 +190,7 @@
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Deuda Anterior (automática, Gs.)</label>
                             <input type="number" id="form-deuda-anterior" value="0" readonly class="w-full p-2 border rounded text-sm bg-slate-100 text-slate-700 font-semibold">
                             <p id="form-deuda-detalle" class="text-[11px] text-slate-500 mt-1"></p>
+                            <p id="form-credito-hint" class="text-[11px] text-green-700 font-semibold mt-1"></p>
                         </div>
 
                         <div>
@@ -374,6 +375,7 @@
                             <th class="p-3">Nombre Completo</th>
                             <th class="p-3">Dirección</th>
                             <th class="p-3">Última Lectura</th>
+                            <th class="p-3">Saldo a favor</th>
                             <th class="p-3 text-center">Acciones</th>
                         </tr>
                     </thead>
@@ -624,7 +626,8 @@
                         <label class="block text-xs font-semibold text-slate-600 uppercase">Monto que paga (Gs.)</label>
                         <button type="button" onclick="pagarSaldoCompleto()" class="text-[11px] text-blue-600 underline">Pagar todo el saldo</button>
                     </div>
-                    <input type="number" id="pago-monto" min="1" class="w-full p-2 border rounded text-sm">
+                    <input type="number" id="pago-monto" min="1" oninput="actualizarHintExcedente()" class="w-full p-2 border rounded text-sm">
+                    <p id="pago-excedente-hint" class="text-[11px] mt-1"></p>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha de pago</label>
@@ -748,6 +751,79 @@
         </div>
     </div>
 
+    <!-- MODAL REGISTRAR ADELANTO -->
+    <div id="modal-adelanto" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 space-y-4">
+            <h3 class="text-lg font-bold text-slate-800">Registrar adelanto</h3>
+            <div id="ad-resumen" class="text-xs text-slate-600 bg-slate-50 border rounded p-3 space-y-1"></div>
+            <p class="text-[11px] text-slate-500">Es dinero que el usuario paga por adelantado. Se descontará solo de sus próximas facturas. Si tiene una factura pendiente, regístralo mejor desde esa factura.</p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Monto (Gs.)</label>
+                    <input type="number" id="ad-monto" min="1" class="w-full p-2 border rounded text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha en que lo recibió</label>
+                    <input type="date" id="ad-fecha" oninput="actualizarHintAdelanto()" class="w-full p-2 border rounded text-sm">
+                    <p id="ad-mes-hint" class="text-[11px] text-slate-500 mt-1"></p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nota (opcional)</label>
+                    <input type="text" id="ad-nota" maxlength="120" placeholder="Ej: adelanto de 2 meses" class="w-full p-2 border rounded text-sm">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="cerrarModalAdelanto()" class="px-4 py-2 text-slate-600 text-xs font-semibold">Cancelar</button>
+                <button id="btn-guardar-adelanto" onclick="guardarAdelanto()" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded text-xs font-semibold disabled:opacity-50">Guardar adelanto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL MODIFICAR FACTURA -->
+    <div id="modal-editar-factura" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+            <h3 class="text-lg font-bold text-slate-800">Modificar factura</h3>
+            <div id="ef-resumen" class="text-xs text-slate-600 bg-slate-50 border rounded p-3 space-y-1"></div>
+            <form id="form-editar-factura" onsubmit="guardarEdicionFactura(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ciclo / Período</label>
+                    <input type="text" id="ef-ciclo" required maxlength="60" class="w-full p-2 border rounded text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha de emisión</label>
+                        <input type="date" id="ef-emision" required class="w-full p-2 border rounded text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Fecha de vencimiento</label>
+                        <input type="date" id="ef-vencimiento" required class="w-full p-2 border rounded text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lectura anterior</label>
+                        <input type="number" id="ef-lectura-anterior" readonly class="w-full p-2 border rounded text-sm bg-slate-100 text-slate-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lectura actual</label>
+                        <input type="number" id="ef-lectura-actual" min="0" required oninput="calcularEdicionFactura()" class="w-full p-2 border rounded text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Otros conceptos / Recargos (Gs.)</label>
+                    <input type="number" id="ef-otros" min="0" value="0" oninput="calcularEdicionFactura()" class="w-full p-2 border rounded text-sm">
+                </div>
+                <div id="ef-calculo" class="text-xs bg-blue-50 border border-blue-100 rounded p-3 space-y-1"></div>
+                <p id="ef-aviso" class="text-[11px] text-red-600 font-semibold"></p>
+                <p class="text-[11px] text-slate-500">Solo se puede modificar la última factura de cada usuario. Los pagos se corrigen desde "Ver pagos".</p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="cerrarModalEditarFactura()" class="px-4 py-2 text-slate-600 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" id="btn-guardar-edicion-factura" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold disabled:opacity-50">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL EDITAR USUARIO -->
     <div id="modal-editar-usuario" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
@@ -831,6 +907,7 @@
         let usuarios = [];
         let facturas = [];
         let pagos = [];
+        let anticipos = [];
         let gastos = [];
 
         window.onload = function() {
@@ -892,6 +969,17 @@
             return `<div class="text-[10px] text-slate-500 mt-0.5">${destino ? 'Incluida en la factura N° ' + esc(destino.num_factura) : 'Incluida en una factura posterior'}</div>`;
         }
 
+        // Tarifa del agua: 20.000 hasta 15.000 L; de 15.001 a 25.000 L, 2 Gs. por litro más; desde 25.001 L, 3 Gs. por litro más
+        function tarifaAgua(consumo) {
+            let monto = 20000;
+            if (consumo > 15000 && consumo <= 25000) {
+                monto += (consumo - 15000) * 2;
+            } else if (consumo > 25000) {
+                monto += (10000 * 2) + ((consumo - 25000) * 3);
+            }
+            return monto;
+        }
+
         function hoyLocal() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -944,11 +1032,148 @@
                     </td>
                     <td class="p-2 text-xs text-center">${f.estado === 'PAGADO' ? esc(f.fecha_pago || '-') : '-'}</td>
                     <td class="p-2 text-center">
-                        ${f.estado === 'PENDIENTE' ? `<button onclick="abrirModalPago(${Number(f.id)})" class="bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold px-2 py-1 rounded">Registrar pago</button>` : ''}
+                        <div class="flex flex-col items-center gap-1">
+                            ${f.estado === 'PENDIENTE' ? `<button onclick="abrirModalPago(${Number(f.id)})" class="bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold px-2 py-1 rounded">Registrar pago</button>` : ''}
+                            ${esUltimaDelUsuario(f) ? `<div class="flex gap-1">
+                                <button onclick="abrirModalEditarFactura(${Number(f.id)})" class="bg-blue-100 text-blue-700 hover:bg-blue-200 text-[11px] font-bold px-2 py-1 rounded">Editar</button>
+                                <button onclick="eliminarFactura(${Number(f.id)})" class="bg-red-100 text-red-600 hover:bg-red-200 text-[11px] font-bold px-2 py-1 rounded">Eliminar</button>
+                            </div>` : ''}
+                        </div>
                     </td>
                 </tr>`;
             }).join('') ||
                 '<tr><td colspan="9" class="p-3 text-center text-slate-400 text-xs">No hay facturas en esta vista</td></tr>';
+        }
+
+        // Solo la última factura de cada usuario se puede modificar o eliminar (las siguientes arrastran su deuda)
+        function esUltimaDelUsuario(f) {
+            if (f.usuario_id === null || f.usuario_id === undefined) return true;
+            return !facturas.some(x => Number(x.usuario_id) === Number(f.usuario_id) && Number(x.id) > Number(f.id));
+        }
+
+        // ----- Modificar factura -----
+        let facturaEditandoId = null;
+
+        function abrirModalEditarFactura(id) {
+            const f = facturas.find(x => Number(x.id) === Number(id));
+            if (!f || !esUltimaDelUsuario(f)) return;
+            facturaEditandoId = f.id;
+            document.getElementById('ef-resumen').innerHTML = `
+                <div><strong>${esc(f.nombre)}</strong> · Factura N° ${esc(f.num_factura)}</div>
+                <div>Deuda anterior incluida: ${(Number(f.deuda_anterior) || 0).toLocaleString()} Gs. · Pagado: ${pagadoDe(f).toLocaleString()} Gs.</div>`;
+            document.getElementById('ef-ciclo').value = f.ciclo || '';
+            document.getElementById('ef-emision').value = String(f.emision || '').slice(0, 10);
+            document.getElementById('ef-vencimiento').value = String(f.vencimiento || '').slice(0, 10);
+            document.getElementById('ef-lectura-anterior').value = Number(f.lectura_anterior) || 0;
+            document.getElementById('ef-lectura-actual').value = Number(f.lectura_actual) || 0;
+            document.getElementById('ef-otros').value = Number(f.monto_otros) || 0;
+            document.getElementById('btn-guardar-edicion-factura').disabled = false;
+            calcularEdicionFactura();
+            document.getElementById('modal-editar-factura').classList.remove('hidden');
+        }
+
+        function cerrarModalEditarFactura() {
+            document.getElementById('modal-editar-factura').classList.add('hidden');
+            facturaEditandoId = null;
+        }
+
+        function calcularEdicionFactura() {
+            const f = facturas.find(x => Number(x.id) === Number(facturaEditandoId));
+            if (!f) return;
+            const ant = Number(f.lectura_anterior) || 0;
+            const act = Number(document.getElementById('ef-lectura-actual').value) || 0;
+            const otros = Number(document.getElementById('ef-otros').value) || 0;
+            const consumo = Math.max(0, act - ant);
+            const agua = tarifaAgua(consumo);
+            const deuda = Number(f.deuda_anterior) || 0;
+            const total = agua + otros + deuda;
+            const pagado = pagadoDe(f);
+            document.getElementById('ef-calculo').innerHTML = `
+                <div class="flex justify-between"><span>Consumo</span><strong>${consumo.toLocaleString()} L</strong></div>
+                <div class="flex justify-between"><span>Agua</span><strong>${agua.toLocaleString()} Gs.</strong></div>
+                <div class="flex justify-between"><span>Otros conceptos</span><strong>${otros.toLocaleString()} Gs.</strong></div>
+                <div class="flex justify-between"><span>Deuda anterior</span><strong>${deuda.toLocaleString()} Gs.</strong></div>
+                <div class="flex justify-between border-t pt-1 text-sm"><span>Nuevo total</span><strong>${total.toLocaleString()} Gs.</strong></div>
+                <div class="flex justify-between"><span>Ya pagado</span><strong>${pagado.toLocaleString()} Gs.</strong></div>
+                <div class="flex justify-between"><span>Saldo</span><strong>${Math.max(0, total - pagado).toLocaleString()} Gs.</strong></div>`;
+            document.getElementById('ef-aviso').textContent =
+                act < ant ? `La lectura actual no puede ser menor que la anterior (${ant.toLocaleString()}).`
+                : total < pagado ? `El nuevo total es menor que lo ya pagado. Anula primero ese pago desde "Ver pagos".` : '';
+        }
+
+        async function guardarEdicionFactura(e) {
+            e.preventDefault();
+            const f = facturas.find(x => Number(x.id) === Number(facturaEditandoId));
+            if (!f) return;
+            const ant = Number(f.lectura_anterior) || 0;
+            const act = Number(document.getElementById('ef-lectura-actual').value);
+            const otros = Number(document.getElementById('ef-otros').value) || 0;
+            if (!Number.isFinite(act) || act < ant) return alert(`La lectura actual no puede ser menor que la anterior (${ant.toLocaleString()}).`);
+            const consumo = act - ant;
+            const montoAgua = tarifaAgua(consumo);
+            const total = montoAgua + otros + (Number(f.deuda_anterior) || 0);
+            if (total < pagadoDe(f)) return alert('El nuevo total es menor que lo ya pagado. Anula primero ese pago desde "Ver pagos".');
+            if (!confirm(`¿Guardar los cambios en la factura N° ${f.num_factura} de ${f.nombre}?\n\nNuevo total: ${total.toLocaleString()} Gs. (antes ${(Number(f.monto_total) || 0).toLocaleString()} Gs.)`)) return;
+
+            const boton = document.getElementById('btn-guardar-edicion-factura');
+            boton.disabled = true;
+            try {
+                const res = await api(`/facturas/${f.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ciclo: document.getElementById('ef-ciclo').value,
+                        emision: document.getElementById('ef-emision').value,
+                        vencimiento: document.getElementById('ef-vencimiento').value,
+                        lecturaActual: act,
+                        montoAgua,
+                        montoOtros: otros
+                    })
+                });
+                const datos = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    cerrarModalEditarFactura();
+                    alert('Factura modificada.');
+                    cargarUsuariosDesdeBD();
+                    cargarFacturasDesdeBD();
+                } else {
+                    alert(datos.error || 'No se pudo modificar la factura.');
+                    boton.disabled = false;
+                }
+            } catch (error) {
+                alert('Error al conectar con el servidor.');
+                boton.disabled = false;
+            }
+        }
+
+        // ----- Eliminar factura -----
+        async function eliminarFactura(id) {
+            const f = facturas.find(x => Number(x.id) === Number(id));
+            if (!f || !esUltimaDelUsuario(f)) return;
+            const susPagos = pagos.filter(p => Number(p.factura_id) === Number(f.id));
+            const efectivo = susPagos.filter(p => !p.anticipo_id).reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
+            const credito = susPagos.filter(p => p.anticipo_id).reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
+            const reabre = facturas.filter(x => Number(x.trasladada_a) === Number(f.id)).length;
+            const aviso = [`¿Eliminar la factura N° ${f.num_factura} de ${f.nombre} (${f.ciclo})?`, ''];
+            if (efectivo > 0) aviso.push(`• Se borrarán los pagos registrados en ella: ${efectivo.toLocaleString()} Gs. (dejarán de contar en los reportes).`);
+            if (credito > 0) aviso.push(`• Se devolverán ${credito.toLocaleString()} Gs. de saldo a favor al usuario.`);
+            if (reabre > 0) aviso.push(`• ${reabre} factura(s) anterior(es) que se habían trasladado a esta volverán a quedar PENDIENTES.`);
+            aviso.push(`• La lectura anterior del usuario volverá a ${(Number(f.lectura_anterior) || 0).toLocaleString()}.`, '', 'Esta acción no se puede deshacer.');
+            if (!confirm(aviso.join('\n'))) return;
+
+            try {
+                const res = await api(`/facturas/${f.id}`, { method: 'DELETE' });
+                const datos = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    alert('Factura eliminada.');
+                    cargarUsuariosDesdeBD();
+                    cargarFacturasDesdeBD();
+                } else {
+                    alert(datos.error || 'No se pudo eliminar la factura.');
+                }
+            } catch (error) {
+                alert('Error al conectar con el servidor.');
+            }
         }
 
         // ----- Registrar pago (total o parcial) -----
@@ -965,12 +1190,28 @@
                 <div class="font-bold text-red-600">Saldo pendiente: ${saldo.toLocaleString()} Gs.</div>`;
             const inputMonto = document.getElementById('pago-monto');
             inputMonto.value = saldo;
-            inputMonto.max = saldo;
+            actualizarHintExcedente();
             document.getElementById('pago-fecha').value = hoyLocal();
             actualizarHintPago();
             document.getElementById('pago-nota').value = '';
             document.getElementById('btn-guardar-pago').disabled = false;
             document.getElementById('modal-pago').classList.remove('hidden');
+        }
+
+        // Avisa en pantalla si el monto es menor o mayor que el saldo
+        function actualizarHintExcedente() {
+            const el = document.getElementById('pago-excedente-hint');
+            const f = facturaPagoActual;
+            if (!f) { el.textContent = ''; return; }
+            const monto = Math.round(Number(document.getElementById('pago-monto').value)) || 0;
+            const saldo = saldoDe(f);
+            if (monto > saldo) {
+                el.className = 'text-[11px] mt-1 text-green-700 font-semibold';
+                el.textContent = `Paga ${(monto - saldo).toLocaleString()} Gs. de más: ese excedente quedará como saldo a favor del usuario y se descontará de sus próximas facturas.`;
+            } else {
+                el.className = 'text-[11px] mt-1 text-slate-500';
+                el.textContent = (monto > 0 && monto < saldo) ? `Quedará un saldo pendiente de ${(saldo - monto).toLocaleString()} Gs.` : '';
+            }
         }
 
         function cerrarModalPago() {
@@ -991,7 +1232,6 @@
             const nota = document.getElementById('pago-nota').value.trim();
 
             if (!Number.isFinite(monto) || monto <= 0) return alert('Ingresa un monto mayor a cero.');
-            if (monto > saldo) return alert(`El monto no puede superar el saldo pendiente (${saldo.toLocaleString()} Gs.).`);
             if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return alert('Elige la fecha del pago.');
             const emisionFactura = String(f.emision || '').slice(0, 10);
             if (emisionFactura && fecha < emisionFactura &&
@@ -999,21 +1239,28 @@
             if (fecha > hoyLocal() &&
                 !confirm(`La fecha de pago (${fecha}) es una fecha futura.\n\n¿Registrar el pago con esa fecha?`)) return;
 
+            // Si paga de más, el excedente queda a favor del usuario (se pide confirmación expresa)
+            const excedente = Math.max(0, monto - saldo);
+            if (excedente > 0 &&
+                !confirm(`El monto supera el saldo de la factura por ${excedente.toLocaleString()} Gs.\n\nEse excedente quedará como SALDO A FAVOR del usuario y se descontará automáticamente de sus próximas facturas.\n\n¿Registrar el pago de ${monto.toLocaleString()} Gs. con ese excedente?`)) return;
+
             const boton = document.getElementById('btn-guardar-pago');
             boton.disabled = true;
             try {
                 const res = await api(`/facturas/${f.id}/pagos`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ monto, fechaPago: fecha, nota })
+                    body: JSON.stringify({ monto, fechaPago: fecha, nota, permitirExcedente: excedente > 0 })
                 });
                 const datos = await res.json().catch(() => ({}));
                 if (res.ok) {
                     cerrarModalPago();
                     const restante = saldo - monto;
-                    alert((restante > 0
-                        ? `Pago registrado. Saldo pendiente: ${restante.toLocaleString()} Gs.`
-                        : 'Pago registrado. La factura quedó PAGADA.') + `\n\nCuenta en el reporte de ${textoMes(fecha)}.`);
+                    alert((excedente > 0
+                        ? `Pago registrado. La factura quedó PAGADA y ${excedente.toLocaleString()} Gs. quedaron como saldo a favor del usuario.`
+                        : restante > 0
+                            ? `Pago registrado. Saldo pendiente: ${restante.toLocaleString()} Gs.`
+                            : 'Pago registrado. La factura quedó PAGADA.') + `\n\nCuenta en el reporte de ${textoMes(fecha)}.`);
                     await cargarFacturasDesdeBD();
                 } else {
                     alert(datos.error || 'No se pudo registrar el pago.');
@@ -1041,14 +1288,20 @@
                 </div>
                 ${lista.length ? `
                 <div class="border rounded divide-y">
-                    ${lista.map(p => `
+                    ${lista.map(p => {
+                        const origen = p.anticipo_id ? anticipos.find(a => Number(a.id) === Number(p.anticipo_id)) : null;
+                        const aFavor = anticipos.filter(a => Number(a.pago_id) === Number(p.id)).reduce((acc, a) => acc + (Number(a.monto) || 0), 0);
+                        return `
                         <div class="flex items-center justify-between gap-2 p-2 text-xs">
                             <div>
-                                <div class="font-semibold text-slate-800">${esc(p.fecha)} · ${(Number(p.monto) || 0).toLocaleString()} Gs.</div>
+                                <div class="font-semibold text-slate-800">${esc(p.fecha)} · ${(Number(p.monto) || 0).toLocaleString()} Gs.
+                                    ${p.anticipo_id ? '<span class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-700">SALDO A FAVOR</span>' : ''}</div>
+                                ${origen ? `<div class="text-slate-500">Dinero cobrado el ${esc(origen.fecha)}</div>` : ''}
                                 ${p.nota ? `<div class="text-slate-500">${esc(p.nota)}</div>` : ''}
+                                ${aFavor > 0 ? `<div class="text-green-700 font-semibold">+ ${aFavor.toLocaleString()} Gs. quedaron a favor del usuario</div>` : ''}
                             </div>
                             ${puedeAnular ? `<button onclick="anularPago(${Number(p.id)}, ${Number(f.id)})" class="text-[11px] text-red-600 border border-red-200 bg-red-50 hover:bg-red-100 rounded px-2 py-1 font-bold">Anular</button>` : ''}
-                        </div>`).join('')}
+                        </div>`; }).join('')}
                 </div>
                 ${puedeAnular ? '' : '<p class="text-[11px] text-slate-500 mt-2">La deuda de esta factura ya se trasladó a otra factura, por eso sus pagos no se pueden anular.</p>'}
                 ` : '<p class="text-xs text-slate-500">Esta factura no tiene pagos registrados.</p>'}`;
@@ -1248,6 +1501,13 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
+        // Saldo a favor de un usuario = lo que pagó de más o por adelantado y todavía no se descontó
+        function saldoFavorDe(idUsuario) {
+            return anticipos
+                .filter(a => Number(a.usuario_id) === Number(idUsuario))
+                .reduce((acc, a) => acc + Math.max(0, (Number(a.monto) || 0) - (Number(a.aplicado) || 0)), 0);
+        }
+
         // Deuda anterior de un usuario = suma de sus facturas que siguen PENDIENTES
         function actualizarDeudaAnterior() {
             const id = parseInt(document.getElementById('select-usuario').value);
@@ -1256,6 +1516,10 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                 : [];
             const deuda = pendientes.reduce((acc, f) => acc + saldoDe(f), 0);
             document.getElementById('form-deuda-anterior').value = deuda;
+            const credito = Number.isInteger(id) ? saldoFavorDe(id) : 0;
+            const pendiente = document.getElementById('form-estado-pago').value !== 'PAGADO';
+            document.getElementById('form-credito-hint').textContent = (credito > 0 && pendiente)
+                ? `Tiene un saldo a favor de ${credito.toLocaleString()} Gs. que se descontará solo de esta factura al guardar.` : '';
             document.getElementById('form-deuda-detalle').innerText = pendientes.length
                 ? `Incluye ${pendientes.length === 1 ? 'el ciclo' : 'los ciclos'}: ${pendientes.map(f => f.ciclo).join(', ')}${pendientes.some(f => pagadoDe(f) > 0) ? ' (saldo después de pagos a cuenta)' : ''}`
                 : 'Sin deuda pendiente';
@@ -1271,14 +1535,17 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
 
         async function cargarFacturasDesdeBD() {
             try {
-                const [resFacturas, resPagos] = await Promise.all([
+                const [resFacturas, resPagos, resAnticipos] = await Promise.all([
                     api(`/facturas`),
-                    api(`/pagos`)
+                    api(`/pagos`),
+                    api(`/anticipos`)
                 ]);
                 if (resFacturas.ok) facturas = await resFacturas.json();
                 if (resPagos.ok) pagos = await resPagos.json();
+                if (resAnticipos.ok) anticipos = await resAnticipos.json();
                 actualizarNumeroFactura();
                 actualizarDeudaAnterior();
+                renderUsuarios();
                 renderFacturasEmitidas();
                 refrescarReporte();
             } catch (error) {
@@ -1373,7 +1640,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             adminActual = null;
             guardarToken('');
             // Se vacían los datos de administración que estaban en pantalla
-            usuarios = []; facturas = []; pagos = []; gastos = [];
+            usuarios = []; facturas = []; pagos = []; anticipos = []; gastos = [];
             renderUsuarios(); renderSelectUsuarios(); renderFacturasEmitidas(); renderGastos(); refrescarReporte();
             document.getElementById('btn-config').classList.add('hidden');
             document.querySelectorAll('.tab-admin').forEach(el => el.classList.add('hidden'));
@@ -1643,12 +1910,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const otros = parseInt(document.getElementById('form-otros').value) || 0;
             const consumo = Math.max(0, act - ant);
 
-            let montoAgua = 20000;
-            if (consumo > 15000 && consumo <= 25000) {
-                montoAgua += (consumo - 15000) * 2;
-            } else if (consumo > 25000) {
-                montoAgua += (10000 * 2) + ((consumo - 25000) * 3);
-            }
+            let montoAgua = tarifaAgua(consumo);
 
             const deuda = parseInt(document.getElementById('form-deuda-anterior').value) || 0;
 
@@ -1688,9 +1950,10 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
 
                 if (res.ok) {
                     const creada = await res.json().catch(() => ({}));
-                    alert(creada.num_factura
+                    alert((creada.num_factura
                         ? `Factura N° ${creada.num_factura} emitida y registrada exitosamente.`
-                        : 'Factura emitida y registrada exitosamente.');
+                        : 'Factura emitida y registrada exitosamente.') +
+                        (creada.credito_aplicado > 0 ? `\n\nSe descontaron ${Number(creada.credito_aplicado).toLocaleString()} Gs. de saldo a favor del usuario.${creada.estado === 'PAGADO' ? ' La factura quedó PAGADA.' : ''}` : ''));
                     // La próxima factura empieza otra vez como PENDIENTE
                     document.getElementById('form-estado-pago').value = 'PENDIENTE';
                     alCambiarEstado();
@@ -1865,13 +2128,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const otros = parseInt(document.getElementById('form-otros').value) || 0;
 
             const consumo = Math.max(0, act - ant);
-            let montoAgua = 20000;
-
-            if (consumo > 15000 && consumo <= 25000) {
-                montoAgua += (consumo - 15000) * 2;
-            } else if (consumo > 25000) {
-                montoAgua += (10000 * 2) + ((consumo - 25000) * 3);
-            }
+            let montoAgua = tarifaAgua(consumo);
 
             document.getElementById('lbl-consumo-litros').innerText = `${consumo.toLocaleString()} L`;
             document.getElementById('lbl-monto-agua').innerText = `${montoAgua.toLocaleString()} Gs.`;
@@ -1900,7 +2157,11 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                     <td class="p-3 font-semibold">${esc(u.nombre)}</td>
                     <td class="p-3">${esc(u.direccion)}</td>
                     <td class="p-3">${parseInt(u.lectura_anterior || u.lecturaAnterior || 0).toLocaleString()} L</td>
+                    <td class="p-3 ${saldoFavorDe(u.id) > 0 ? 'text-green-700 font-bold' : 'text-slate-400'}">${saldoFavorDe(u.id).toLocaleString()} Gs.</td>
                     <td class="p-3 text-center whitespace-nowrap">
+                        <button onclick="abrirModalAdelanto(${Number(u.id)})" class="bg-green-100 text-green-700 hover:bg-green-200 px-2 py-1 rounded text-xs font-bold mr-1">
+                            Adelanto
+                        </button>
                         <button onclick="abrirModalEditarUsuario(${Number(u.id)})" class="bg-blue-100 text-blue-700 hover:bg-blue-200 px-2 py-1 rounded text-xs font-bold mr-1">
                             Editar
                         </button>
@@ -1910,6 +2171,66 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                     </td>
                 </tr>
             `).join('');
+        }
+
+        // ----- Adelanto (saldo a favor) de un usuario -----
+        let usuarioAdelantoId = null;
+
+        function abrirModalAdelanto(id) {
+            const u = usuarios.find(x => Number(x.id) === Number(id));
+            if (!u) return;
+            usuarioAdelantoId = u.id;
+            document.getElementById('ad-resumen').innerHTML = `
+                <div><strong>${esc(u.nombre)}</strong> · Medidor ${esc(u.medidor)}</div>
+                <div>Saldo a favor actual: <strong>${saldoFavorDe(u.id).toLocaleString()} Gs.</strong></div>`;
+            document.getElementById('ad-monto').value = '';
+            document.getElementById('ad-fecha').value = hoyLocal();
+            document.getElementById('ad-nota').value = '';
+            document.getElementById('btn-guardar-adelanto').disabled = false;
+            actualizarHintAdelanto();
+            document.getElementById('modal-adelanto').classList.remove('hidden');
+        }
+
+        function cerrarModalAdelanto() {
+            document.getElementById('modal-adelanto').classList.add('hidden');
+            usuarioAdelantoId = null;
+        }
+
+        function actualizarHintAdelanto() {
+            const v = document.getElementById('ad-fecha').value;
+            document.getElementById('ad-mes-hint').textContent = v ? `Este dinero contará en el reporte de ${textoMes(v)}.` : 'Elige la fecha en que lo recibió.';
+        }
+
+        async function guardarAdelanto() {
+            if (usuarioAdelantoId === null) return;
+            const monto = Math.round(Number(document.getElementById('ad-monto').value));
+            const fecha = document.getElementById('ad-fecha').value;
+            const nota = document.getElementById('ad-nota').value.trim();
+            if (!Number.isFinite(monto) || monto <= 0) return alert('Ingresa un monto mayor a cero.');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return alert('Elige la fecha en que recibió el dinero.');
+            if (fecha > hoyLocal() && !confirm(`La fecha (${fecha}) es una fecha futura.\n\n¿Registrar el adelanto con esa fecha?`)) return;
+
+            const boton = document.getElementById('btn-guardar-adelanto');
+            boton.disabled = true;
+            try {
+                const res = await api(`/usuarios/${usuarioAdelantoId}/anticipos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ monto, fechaPago: fecha, nota })
+                });
+                const datos = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    cerrarModalAdelanto();
+                    alert(`Adelanto registrado. Se descontará solo de sus próximas facturas.\n\nCuenta en el reporte de ${textoMes(fecha)}.`);
+                    await cargarFacturasDesdeBD();
+                } else {
+                    alert(datos.error || 'No se pudo registrar el adelanto.');
+                    boton.disabled = false;
+                }
+            } catch (error) {
+                alert('Error al conectar con el servidor.');
+                boton.disabled = false;
+            }
         }
 
         // ----- Editar usuario -----
@@ -2077,6 +2398,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const previo = sel.value;
             const anios = new Set([String(new Date().getFullYear())]);
             pagos.forEach(p => { if (p.fecha) anios.add(String(p.fecha).slice(0, 4)); });
+            anticipos.forEach(a => { if (a.fecha) anios.add(String(a.fecha).slice(0, 4)); });
             gastos.forEach(g => { if (g.fecha) anios.add(String(g.fecha).slice(0, 4)); });
             const lista = [...anios].sort().reverse();
             sel.innerHTML = '<option value="todos">Todos los años</option>' +
@@ -2093,9 +2415,12 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
         // Una factura trae su propio cargo más la deuda de facturas anteriores (trasladadas).
         // Cada pago cubre primero lo más viejo. Así, una factura de enero cobrada en febrero
         // cuenta como dinero de febrero (cuándo entró) pero figura como del ciclo de enero.
+        // El saldo a favor (adelantos) cuenta en el mes en que se cobró; mientras no se descuente
+        // de una factura figura como "Adelantos", y cuando se descuenta pasa al ciclo que pagó.
         function calcularAsignaciones() {
             const num = v => Number(v) || 0;
             const ETIQUETA_SIN_DETALLE = 'Deuda de ciclos anteriores';
+            const ETIQUETA_ADELANTO = 'Adelantos (saldo a favor)';
             const hijos = new Map();
             facturas.forEach(f => {
                 if (f.trasladada_a !== null && f.trasladada_a !== undefined) {
@@ -2107,6 +2432,10 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const porEmision = (a, b) => String(a.emision).localeCompare(String(b.emision)) || Number(a.id) - Number(b.id);
             const cicloDe = f => String(f.ciclo || 'Sin ciclo').trim();
             const propio = f => Math.max(0, num(f.monto_total) - num(f.deuda_anterior));
+
+            // Un pago que viene de un saldo a favor cuenta en la fecha en que se cobró ese dinero
+            const anticipoPorId = new Map(anticipos.map(a => [Number(a.id), a]));
+            const fechaCobro = p => (p.anticipo_id && anticipoPorId.has(Number(p.anticipo_id))) ? anticipoPorId.get(Number(p.anticipo_id)).fecha : p.fecha;
 
             // Lo que queda por cobrar de una lista de partidas, aplicando "pagado" desde la más vieja
             const descontar = (lista, pagado) => {
@@ -2150,10 +2479,17 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
 
             const ciclos = new Map();
             const ficha = (ciclo, emision) => {
-                if (!ciclos.has(ciclo)) ciclos.set(ciclo, { ciclo, orden: emision ? String(emision).slice(0, 10) : '0000', facturado: 0, cobrado: 0 });
+                if (!ciclos.has(ciclo)) {
+                    const orden = ciclo === ETIQUETA_ADELANTO ? '9999'
+                        : ciclo === ETIQUETA_SIN_DETALLE ? '0000'
+                        : (emision ? String(emision).slice(0, 10) : '8888');
+                    ciclos.set(ciclo, { ciclo, orden, facturado: 0, cobrado: 0 });
+                }
                 const c = ciclos.get(ciclo);
-                if (emision && String(emision).slice(0, 10) < c.orden && c.orden !== '0000') c.orden = String(emision).slice(0, 10);
-                if (emision && c.orden === '0000' && ciclo !== ETIQUETA_SIN_DETALLE) c.orden = String(emision).slice(0, 10);
+                if (emision && c.orden !== '9999' && c.orden !== '0000') {
+                    const e = String(emision).slice(0, 10);
+                    if (e < c.orden || c.orden === '8888') c.orden = e;
+                }
                 return c;
             };
             facturas.forEach(f => { ficha(cicloDe(f), f.emision).facturado += propio(f); });
@@ -2173,19 +2509,30 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                 let i = 0;
                 susPagos.forEach(p => {
                     let resto = num(p.monto);
+                    const fecha = fechaCobro(p);
+                    const deAdelanto = !!p.anticipo_id;
                     while (resto > 0 && i < lista.length) {
                         const toma = Math.min(resto, lista[i].monto);
-                        asignaciones.push({ pago: p, factura: f, ciclo: lista[i].ciclo, monto: toma, origen: lista[i].origen });
+                        asignaciones.push({ pago: p, anticipo: null, factura: f, ciclo: lista[i].ciclo, monto: toma, origen: lista[i].origen, fecha, deAdelanto });
                         ficha(lista[i].ciclo).cobrado += toma;
                         lista[i].monto -= toma;
                         resto -= toma;
                         if (lista[i].monto <= 0) i++;
                     }
                     if (resto > 0) { // sobrante (datos inconsistentes): va al ciclo de la propia factura
-                        asignaciones.push({ pago: p, factura: f, ciclo: cicloDe(f), monto: resto, origen: f });
+                        asignaciones.push({ pago: p, anticipo: null, factura: f, ciclo: cicloDe(f), monto: resto, origen: f, fecha, deAdelanto });
                         ficha(cicloDe(f), f.emision).cobrado += resto;
                     }
                 });
+            });
+
+            // Saldo a favor que todavía no se descontó de ninguna factura
+            anticipos.forEach(a => {
+                const libre = num(a.monto) - num(a.aplicado);
+                if (libre > 0) {
+                    asignaciones.push({ pago: null, anticipo: a, factura: null, ciclo: ETIQUETA_ADELANTO, monto: libre, origen: null, fecha: a.fecha, deAdelanto: true });
+                    ficha(ETIQUETA_ADELANTO).cobrado += libre;
+                }
             });
             return { asignaciones, ciclos };
         }
@@ -2206,8 +2553,11 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                     .map(c => ({ ciclo: c, monto: m[c] }));
             };
 
-            // Lo recaudado es la suma de los pagos recibidos (totales o parciales), según su fecha
-            const totalIngresos = pagos.filter(p => enPeriodo(p.fecha)).reduce((acc, p) => acc + num(p.monto), 0);
+            // Dinero que entró: los pagos en efectivo más los adelantos, cada uno en su fecha de cobro
+            // (los pagos que salen de un saldo a favor no se cuentan otra vez: ese dinero ya entró antes)
+            const cobros = pagos.filter(p => !p.anticipo_id).map(p => ({ fecha: p.fecha, monto: num(p.monto) }))
+                .concat(anticipos.map(a => ({ fecha: a.fecha, monto: num(a.monto) })));
+            const totalIngresos = cobros.filter(c => enPeriodo(c.fecha)).reduce((acc, c) => acc + c.monto, 0);
             const totalEgresos = gastos.filter(g => enPeriodo(g.fecha)).reduce((acc, g) => acc + num(g.monto), 0);
             const balanceNeto = totalIngresos - totalEgresos;
 
@@ -2216,17 +2566,17 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             document.getElementById('rep-balance-neto').innerText = `${balanceNeto.toLocaleString()} Gs.`;
 
             // De qué ciclo es el dinero recaudado en el período
-            const delPeriodo = asignaciones.filter(a => enPeriodo(a.pago.fecha));
+            const delPeriodo = asignaciones.filter(a => enPeriodo(a.fecha));
             document.getElementById('rep-ingresos-ciclos').innerHTML = porCiclo(delPeriodo).map(x =>
                 `<span class="px-2 py-0.5 rounded bg-green-50 text-green-700 border border-green-200 text-[11px]">${esc(x.ciclo)}: ${x.monto.toLocaleString()}</span>`
             ).join('') || '<span class="text-[11px] text-slate-400">Sin cobros en este período</span>';
 
             // Resumen mes a mes del año elegido
             const meses = {};
-            pagos.filter(p => enAnio(p.fecha)).forEach(p => {
-                const k = String(p.fecha).slice(0, 7);
+            cobros.filter(c => enAnio(c.fecha)).forEach(c => {
+                const k = String(c.fecha).slice(0, 7);
                 meses[k] = meses[k] || { ing: 0, egr: 0 };
-                meses[k].ing += num(p.monto);
+                meses[k].ing += c.monto;
             });
             gastos.filter(g => enAnio(g.fecha)).forEach(g => {
                 const k = String(g.fecha).slice(0, 7);
@@ -2236,7 +2586,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const filas = Object.keys(meses).sort().map(k => {
                 const [a, m] = k.split('-');
                 const { ing, egr } = meses[k];
-                const deCiclos = porCiclo(asignaciones.filter(x => String(x.pago.fecha).slice(0, 7) === k))
+                const deCiclos = porCiclo(asignaciones.filter(x => String(x.fecha).slice(0, 7) === k))
                     .map(x => `<div class="text-[11px] text-slate-600">${esc(x.ciclo)}: <strong>${x.monto.toLocaleString()}</strong></div>`).join('') || '<span class="text-[11px] text-slate-400">-</span>';
                 return `<tr class="border-b border-slate-100 align-top">
                     <td class="p-2 font-semibold text-slate-700">${NOMBRES_MES[parseInt(m, 10) - 1]} ${a}</td>
@@ -2251,7 +2601,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
 
             // Recaudación por ciclo (ciclos emitidos en el año elegido)
             const listaCiclos = [...ciclos.values()]
-                .filter(c => (anio === 'todos' || c.orden.slice(0, 4) === anio || c.orden === '0000') && (c.facturado > 0 || c.cobrado > 0))
+                .filter(c => (anio === 'todos' || c.orden.slice(0, 4) === anio || c.orden === '0000' || c.orden === '9999') && (c.facturado > 0 || c.cobrado > 0))
                 .sort((x, y) => x.orden.localeCompare(y.orden) || x.ciclo.localeCompare(y.ciclo));
             document.getElementById('rep-tabla-ciclos').innerHTML = listaCiclos.map(c => {
                 const porCobrar = Math.max(0, c.facturado - c.cobrado);
@@ -2266,14 +2616,17 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }).join('') || '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">Sin ciclos para este año</td></tr>';
 
             // Detalle de cobros del período
+            const idDe = a => (a.pago ? Number(a.pago.id) : 1e9 + Number(a.anticipo.id));
+            const nombreDe = a => a.factura ? a.factura.nombre
+                : ((usuarios.find(u => Number(u.id) === Number(a.anticipo.usuario_id)) || {}).nombre || '-');
             const detalle = delPeriodo.slice().sort((x, y) =>
-                String(x.pago.fecha).localeCompare(String(y.pago.fecha)) || Number(x.pago.id) - Number(y.pago.id) ||
+                String(x.fecha).localeCompare(String(y.fecha)) || idDe(x) - idDe(y) ||
                 ordenCiclo(x.ciclo).localeCompare(ordenCiclo(y.ciclo)));
             document.getElementById('rep-tabla-cobros').innerHTML = detalle.map(a => `
                 <tr class="border-b border-slate-100">
-                    <td class="p-2 whitespace-nowrap">${esc(a.pago.fecha)}</td>
-                    <td class="p-2">${esc(a.factura.nombre)}</td>
-                    <td class="p-2 font-semibold text-slate-700">${esc(a.ciclo)}</td>
+                    <td class="p-2 whitespace-nowrap">${esc(a.fecha)}</td>
+                    <td class="p-2">${esc(nombreDe(a))}</td>
+                    <td class="p-2 font-semibold text-slate-700">${esc(a.ciclo)}${a.deAdelanto && a.origen ? ' <span class="text-[10px] font-normal text-green-700">(saldo a favor)</span>' : ''}</td>
                     <td class="p-2">${a.origen ? esc(a.origen.num_factura) : '-'}</td>
                     <td class="p-2 whitespace-nowrap">${a.origen ? esc(String(a.origen.emision).slice(0, 10)) : '-'}</td>
                     <td class="p-2 text-right font-semibold text-green-600">${a.monto.toLocaleString()}</td>
