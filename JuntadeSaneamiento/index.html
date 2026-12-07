@@ -4,6 +4,68 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Junta de Saneamiento Santa Rosa Mi II - Sistema de Gestión</title>
+    <!-- Colores personalizados del sistema: se aplican antes de dibujar la página para que no parpadee -->
+    <style id="tema-dinamico"></style>
+    <script>
+        window.TemaJunta = (function () {
+            var ORIGINAL = { colorEncabezado: '#1e3a8a', colorFondo: '#f1f5f9' };
+            var CLAVE = 'junta_tema';
+            function esHex(c) { return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c); }
+            function luminancia(hex) {
+                var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+                if (!m) return 0;
+                var c = [m[1], m[2], m[3]].map(function (h) {
+                    var v = parseInt(h, 16) / 255;
+                    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+                });
+                return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            }
+            // ¿se lee mejor texto oscuro que blanco sobre este color?
+            function textoOscuroSobre(hex) {
+                var L = luminancia(hex);
+                return (L + 0.05) / 0.059 > 1.05 / (L + 0.05);
+            }
+            function css(tema) {
+                if (!tema) return '';
+                var enc = esHex(tema.colorEncabezado) ? tema.colorEncabezado : null;
+                var fondo = esHex(tema.colorFondo) ? tema.colorFondo : null;
+                var p = [];
+                if (enc) {
+                    var oscuro = textoOscuroSobre(enc);
+                    var t = oscuro ? '#0f172a' : '#ffffff';
+                    var suave = oscuro ? 'rgba(15,23,42,.72)' : 'rgba(255,255,255,.78)';
+                    var boton = oscuro ? 'rgba(15,23,42,.10)' : 'rgba(255,255,255,.18)';
+                    var botonHover = oscuro ? 'rgba(15,23,42,.20)' : 'rgba(255,255,255,.30)';
+                    p.push('#encabezado-sistema{background-color:' + enc + ' !important;color:' + t + ' !important}');
+                    p.push('#encabezado-sistema h1{color:' + t + ' !important}');
+                    p.push('#encabezado-sistema p{color:' + suave + ' !important}');
+                    p.push('#btn-config,#btn-login-toggle{background-color:' + boton + ' !important;color:' + t + ' !important}');
+                    p.push('#btn-config:hover,#btn-login-toggle:hover{background-color:' + botonHover + ' !important}');
+                    p.push('#logo-sistema{background-color:' + t + ' !important;color:' + enc + ' !important}');
+                }
+                if (fondo) p.push('body{background-color:' + fondo + ' !important}');
+                return p.join('\n');
+            }
+            function aplicar(tema) {
+                var el = document.getElementById('tema-dinamico');
+                if (el) el.textContent = css(tema);
+            }
+            function guardarCache(tema) {
+                try {
+                    if (tema && (tema.colorEncabezado || tema.colorFondo)) localStorage.setItem(CLAVE, JSON.stringify(tema));
+                    else localStorage.removeItem(CLAVE);
+                } catch (e) { /* sin almacenamiento disponible */ }
+            }
+            function leerCache() {
+                try {
+                    var t = JSON.parse(localStorage.getItem(CLAVE) || 'null');
+                    return t && typeof t === 'object' ? t : null;
+                } catch (e) { return null; }
+            }
+            return { ORIGINAL: ORIGINAL, esHex: esHex, luminancia: luminancia, textoOscuroSobre: textoOscuroSobre, css: css, aplicar: aplicar, guardarCache: guardarCache, leerCache: leerCache };
+        })();
+        try { var temaCache = window.TemaJunta.leerCache(); if (temaCache) window.TemaJunta.aplicar(temaCache); } catch (e) { }
+    </script>
     <!-- Tailwind CSS desde CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -48,12 +110,12 @@
 <body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col justify-between font-sans">
 
     <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
-    <header class="bg-blue-900 text-white shadow-md no-print">
+    <header id="encabezado-sistema" class="bg-blue-900 text-white shadow-md no-print">
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center">
             <div class="flex items-center space-x-3">
                 <button id="btn-config" onclick="abrirModalConfig()" title="Configuración" aria-label="Configuración"
                     class="hidden bg-blue-800 hover:bg-blue-700 text-white w-9 h-9 rounded-full flex items-center justify-center text-lg transition">⚙️</button>
-                <div class="bg-white text-blue-900 p-2 rounded-full font-bold text-xl">JS</div>
+                <div id="logo-sistema" class="bg-white text-blue-900 p-2 rounded-full font-bold text-xl">JS</div>
                 <div>
                     <h1 class="font-bold text-lg leading-tight">Junta de Saneamiento Santa Rosa Mi II</h1>
                     <p class="text-xs text-blue-200">Calle San Antonio - Curuguaty, Canindeyú</p>
@@ -336,6 +398,12 @@
                         </select>
                     </div>
                 </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="search" id="buscar-facturas" oninput="renderFacturasEmitidas()" autocomplete="off"
+                        placeholder="🔍 Buscar por usuario, C.I., medidor, N° de factura, ciclo, fecha o monto..."
+                        class="flex-1 min-w-[220px] p-2 border rounded text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <span id="facturas-resumen" class="text-xs text-slate-500"></span>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
@@ -548,6 +616,12 @@
             <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
                 <h4 class="text-sm font-bold text-slate-800">Detalle de cobros</h4>
                 <p class="text-xs text-slate-500 mb-3">Cada pago recibido en el período elegido: cuándo se cobró y a qué ciclo corresponde (con la fecha en que se emitió esa factura).</p>
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <input type="search" id="buscar-cobros" oninput="generarReporte()" autocomplete="off"
+                        placeholder="🔍 Buscar por usuario, N° de factura, ciclo, fecha o monto..."
+                        class="flex-1 min-w-[220px] p-2 border rounded text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <span id="rep-cobros-resumen" class="text-xs text-slate-500"></span>
+                </div>
                 <div class="overflow-x-auto max-h-96 overflow-y-auto">
                     <table class="w-full text-sm">
                         <thead class="sticky top-0 bg-white">
@@ -668,6 +742,7 @@
             <div class="flex gap-2 border-b">
                 <button id="cfg-tab-acceso" onclick="cambiarTabConfig('acceso')" class="px-3 py-2 text-xs font-semibold border-b-2 border-blue-600 text-blue-700">Mi acceso</button>
                 <button id="cfg-tab-lectores" onclick="cambiarTabConfig('lectores')" class="px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500">Lectores</button>
+                <button id="cfg-tab-apariencia" onclick="cambiarTabConfig('apariencia')" class="px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500">Apariencia</button>
             </div>
 
             <!-- Mi acceso -->
@@ -695,6 +770,39 @@
                 <div class="flex justify-end gap-2 pt-2">
                     <button onclick="cerrarModalConfig()" class="px-4 py-2 text-slate-600 text-xs font-semibold">Cancelar</button>
                     <button id="btn-guardar-config" onclick="guardarConfiguracionAdmin()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold disabled:opacity-50">Guardar cambios</button>
+                </div>
+            </div>
+
+            <!-- Apariencia -->
+            <div id="cfg-panel-apariencia" class="hidden space-y-4">
+                <p class="text-xs text-slate-500">Elige los colores del sistema. Los cambios se ven al instante; al guardar, los ven todos (también los clientes) y en cualquier dispositivo.</p>
+                <div>
+                    <p class="text-xs font-semibold text-slate-600 uppercase mb-2">Combinaciones listas</p>
+                    <div id="ap-presets" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Color del encabezado</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="ap-color-encabezado" oninput="vistaPreviaTema()" class="w-12 h-10 p-0 border rounded cursor-pointer">
+                            <span id="ap-hex-encabezado" class="text-xs font-mono text-slate-500"></span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Color de fondo</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="ap-color-fondo" oninput="vistaPreviaTema()" class="w-12 h-10 p-0 border rounded cursor-pointer">
+                            <span id="ap-hex-fondo" class="text-xs font-mono text-slate-500"></span>
+                        </div>
+                    </div>
+                </div>
+                <p id="ap-aviso" class="text-[11px] text-amber-700 font-semibold"></p>
+                <div class="flex flex-wrap justify-between gap-2 pt-2">
+                    <button onclick="restablecerApariencia()" class="px-3 py-2 text-xs font-semibold text-slate-600 border rounded hover:bg-slate-50">Volver a los colores originales</button>
+                    <div class="flex gap-2">
+                        <button onclick="cerrarModalConfig()" class="px-4 py-2 text-slate-600 text-xs font-semibold">Cancelar</button>
+                        <button id="btn-guardar-apariencia" onclick="guardarApariencia()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold disabled:opacity-50">Guardar colores</button>
+                    </div>
                 </div>
             </div>
 
@@ -915,6 +1023,7 @@
             document.getElementById('gasto-fecha').value = hoyLocal();
             alCambiarEmision();
             actualizarHintGasto();
+            cargarTemaServidor();
             restaurarSesion();
         };
 
@@ -998,8 +1107,13 @@
             selCiclo.value = ciclos.includes(cicloPrevio) ? cicloPrevio : 'TODOS';
             const ciclo = selCiclo.value;
 
+            const terminoFacturas = (document.getElementById('buscar-facturas') || {}).value || '';
             const lista = facturas.filter(f =>
-                (filtro === 'TODAS' || f.estado === filtro) && (ciclo === 'TODOS' || f.ciclo === ciclo));
+                (filtro === 'TODAS' || f.estado === filtro) && (ciclo === 'TODOS' || f.ciclo === ciclo) &&
+                coincideBusqueda([f.num_factura, f.nombre, f.ci, f.medidor, f.ciclo, String(f.emision || '').slice(0, 10),
+                    f.estado, estadoTexto(f), f.fecha_pago, f.monto_total], terminoFacturas));
+            document.getElementById('facturas-resumen').textContent = terminoFacturas.trim()
+                ? `${lista.length} resultado(s)` : '';
 
             document.getElementById('tabla-facturas-body').innerHTML = lista.map(f => {
                 const cantPagos = pagos.filter(p => Number(p.factura_id) === Number(f.id)).length;
@@ -1042,7 +1156,9 @@
                     </td>
                 </tr>`;
             }).join('') ||
-                '<tr><td colspan="9" class="p-3 text-center text-slate-400 text-xs">No hay facturas en esta vista</td></tr>';
+                `<tr><td colspan="9" class="p-3 text-center text-slate-400 text-xs">${terminoFacturas.trim()
+                    ? 'Ninguna factura coincide. La búsqueda respeta el estado y el ciclo elegidos arriba (prueba con "Todas").'
+                    : 'No hay facturas en esta vista'}</td></tr>`;
         }
 
         // Solo la última factura de cada usuario se puede modificar o eliminar (las siguientes arrastran su deuda)
@@ -1333,12 +1449,127 @@
         let lectores = [];
 
         function cambiarTabConfig(tab) {
-            const acceso = tab === 'acceso';
-            document.getElementById('cfg-panel-acceso').classList.toggle('hidden', !acceso);
-            document.getElementById('cfg-panel-lectores').classList.toggle('hidden', acceso);
-            document.getElementById('cfg-tab-acceso').className = 'px-3 py-2 text-xs font-semibold border-b-2 ' + (acceso ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500');
-            document.getElementById('cfg-tab-lectores').className = 'px-3 py-2 text-xs font-semibold border-b-2 ' + (acceso ? 'border-transparent text-slate-500' : 'border-blue-600 text-blue-700');
-            if (!acceso) cargarLectores();
+            ['acceso', 'lectores', 'apariencia'].forEach(t => {
+                document.getElementById('cfg-panel-' + t).classList.toggle('hidden', t !== tab);
+                document.getElementById('cfg-tab-' + t).className = 'px-3 py-2 text-xs font-semibold border-b-2 ' +
+                    (t === tab ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500');
+            });
+            if (tab === 'lectores') cargarLectores();
+            if (tab === 'apariencia') prepararApariencia(); else revertirVistaPreviaTema();
+        }
+
+        // ----- Apariencia: color del encabezado y del fondo -----
+        const PRESETS_TEMA = [
+            { nombre: 'Azul (original)', enc: '#1e3a8a', fondo: '#f1f5f9' },
+            { nombre: 'Verde agua', enc: '#0f766e', fondo: '#f0fdfa' },
+            { nombre: 'Celeste', enc: '#0369a1', fondo: '#f0f9ff' },
+            { nombre: 'Verde', enc: '#166534', fondo: '#f0fdf4' },
+            { nombre: 'Violeta', enc: '#5b21b6', fondo: '#f5f3ff' },
+            { nombre: 'Naranja', enc: '#c2410c', fondo: '#fff7ed' },
+            { nombre: 'Gris', enc: '#1f2937', fondo: '#f3f4f6' }
+        ];
+        let temaGuardado = { colorEncabezado: null, colorFondo: null };
+
+        // Trae los colores guardados en el servidor (los ve cualquiera, incluso sin iniciar sesión)
+        async function cargarTemaServidor() {
+            try {
+                const res = await fetch(`${API_URL}/configuracion/apariencia`);
+                if (!res.ok) return;
+                const t = await res.json();
+                temaGuardado = {
+                    colorEncabezado: TemaJunta.esHex(t.colorEncabezado) ? t.colorEncabezado : null,
+                    colorFondo: TemaJunta.esHex(t.colorFondo) ? t.colorFondo : null
+                };
+                TemaJunta.aplicar(temaGuardado);
+                TemaJunta.guardarCache(temaGuardado);
+            } catch (error) {
+                // sin conexión: se queda con los últimos colores que se vieron
+            }
+        }
+
+        function revertirVistaPreviaTema() {
+            TemaJunta.aplicar(temaGuardado);
+        }
+
+        function prepararApariencia() {
+            document.getElementById('ap-color-encabezado').value = temaGuardado.colorEncabezado || TemaJunta.ORIGINAL.colorEncabezado;
+            document.getElementById('ap-color-fondo').value = temaGuardado.colorFondo || TemaJunta.ORIGINAL.colorFondo;
+            document.getElementById('ap-presets').innerHTML = PRESETS_TEMA.map((p, i) => `
+                <button type="button" onclick="elegirPresetTema(${i})" title="${esc(p.nombre)}" class="flex items-center gap-2 border rounded px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+                    <span class="inline-block w-4 h-4 rounded-full border" style="background:${p.enc}"></span>
+                    <span class="inline-block w-4 h-4 rounded-full border" style="background:${p.fondo}"></span>
+                    ${esc(p.nombre)}
+                </button>`).join('');
+            document.getElementById('btn-guardar-apariencia').disabled = false;
+            vistaPreviaTema();
+        }
+
+        // Muestra en vivo lo que se está eligiendo (todavía sin guardar)
+        function vistaPreviaTema() {
+            const enc = document.getElementById('ap-color-encabezado').value;
+            const fondo = document.getElementById('ap-color-fondo').value;
+            document.getElementById('ap-hex-encabezado').textContent = enc;
+            document.getElementById('ap-hex-fondo').textContent = fondo;
+            TemaJunta.aplicar({ colorEncabezado: enc, colorFondo: fondo });
+            document.getElementById('ap-aviso').textContent = TemaJunta.luminancia(fondo) < 0.3
+                ? 'Este fondo es oscuro: algunos textos podrían no leerse bien. Te recomendamos un color claro.' : '';
+        }
+
+        function elegirPresetTema(i) {
+            const p = PRESETS_TEMA[i];
+            if (!p) return;
+            document.getElementById('ap-color-encabezado').value = p.enc;
+            document.getElementById('ap-color-fondo').value = p.fondo;
+            vistaPreviaTema();
+        }
+
+        async function guardarApariencia() {
+            const colorEncabezado = document.getElementById('ap-color-encabezado').value;
+            const colorFondo = document.getElementById('ap-color-fondo').value;
+            const boton = document.getElementById('btn-guardar-apariencia');
+            boton.disabled = true;
+            try {
+                const res = await api('/configuracion/apariencia', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ colorEncabezado, colorFondo })
+                });
+                const datos = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    temaGuardado = { colorEncabezado: datos.colorEncabezado, colorFondo: datos.colorFondo };
+                    TemaJunta.aplicar(temaGuardado);
+                    TemaJunta.guardarCache(temaGuardado);
+                    alert('Colores guardados. Ahora los ven todos, en cualquier dispositivo.');
+                } else {
+                    alert(datos.error || 'No se pudieron guardar los colores.');
+                }
+            } catch (error) {
+                alert('Error al conectar con el servidor.');
+            }
+            boton.disabled = false;
+        }
+
+        async function restablecerApariencia() {
+            if (!confirm('¿Volver a los colores originales del sistema?\n\nLo verán así todos los usuarios.')) return;
+            try {
+                const res = await api('/configuracion/apariencia', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ restablecer: true })
+                });
+                const datos = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    temaGuardado = { colorEncabezado: null, colorFondo: null };
+                    TemaJunta.aplicar(null);
+                    TemaJunta.guardarCache(null);
+                    prepararApariencia();
+                    alert('Se restablecieron los colores originales.');
+                } else {
+                    alert(datos.error || 'No se pudieron restablecer los colores.');
+                }
+            } catch (error) {
+                alert('Error al conectar con el servidor.');
+            }
         }
 
         async function cargarLectores() {
@@ -1450,6 +1681,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
 
         function cerrarModalConfig() {
             document.getElementById('modal-config').classList.add('hidden');
+            revertirVistaPreviaTema();
             ['lec-nombre', 'lec-usuario', 'lec-pass'].forEach(id => { document.getElementById(id).value = ''; });
             ['cfg-nueva-pass', 'cfg-repetir-pass', 'cfg-pass-actual'].forEach(id => { document.getElementById(id).value = ''; });
         }
@@ -2298,6 +2530,18 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
         }
 
         // Quita tildes y mayúsculas para que "Jose" encuentre "José"
+        // Búsqueda tolerante: sin tildes ni mayúsculas, con varias palabras (todas deben aparecer)
+        // y sin puntos de miles en los números ("20.000" encuentra 20000)
+        function normalizarBusqueda(t) {
+            return normalizarTexto(t).replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1');
+        }
+        function coincideBusqueda(partes, termino) {
+            const palabras = normalizarBusqueda(termino).split(/\s+/).filter(Boolean);
+            if (palabras.length === 0) return true;
+            const pajar = normalizarBusqueda(partes.filter(x => x !== null && x !== undefined).join(' '));
+            return palabras.every(p => pajar.includes(p));
+        }
+
         function normalizarTexto(t) {
             return String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
         }
@@ -2622,7 +2866,18 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const detalle = delPeriodo.slice().sort((x, y) =>
                 String(x.fecha).localeCompare(String(y.fecha)) || idDe(x) - idDe(y) ||
                 ordenCiclo(x.ciclo).localeCompare(ordenCiclo(y.ciclo)));
-            document.getElementById('rep-tabla-cobros').innerHTML = detalle.map(a => `
+            const terminoCobros = (document.getElementById('buscar-cobros') || {}).value || '';
+            const visibles = detalle.filter(a => coincideBusqueda([
+                a.fecha, nombreDe(a), a.ciclo,
+                a.origen ? a.origen.num_factura : '', a.origen ? String(a.origen.emision).slice(0, 10) : '',
+                a.factura ? a.factura.ci : '', a.factura ? a.factura.medidor : '',
+                a.monto, a.deAdelanto ? 'saldo a favor adelanto' : ''
+            ], terminoCobros));
+            const totalVisible = visibles.reduce((acc, a) => acc + a.monto, 0);
+            document.getElementById('rep-cobros-resumen').textContent = terminoCobros.trim()
+                ? `${visibles.length} de ${detalle.length} cobros · ${totalVisible.toLocaleString()} Gs.`
+                : `${detalle.length} cobro(s) · ${totalVisible.toLocaleString()} Gs.`;
+            document.getElementById('rep-tabla-cobros').innerHTML = visibles.map(a => `
                 <tr class="border-b border-slate-100">
                     <td class="p-2 whitespace-nowrap">${esc(a.fecha)}</td>
                     <td class="p-2">${esc(nombreDe(a))}</td>
@@ -2631,7 +2886,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                     <td class="p-2 whitespace-nowrap">${a.origen ? esc(String(a.origen.emision).slice(0, 10)) : '-'}</td>
                     <td class="p-2 text-right font-semibold text-green-600">${a.monto.toLocaleString()}</td>
                 </tr>`).join('') ||
-                '<tr><td colspan="6" class="p-3 text-center text-slate-400 text-xs">Sin cobros en este período</td></tr>';
+                `<tr><td colspan="6" class="p-3 text-center text-slate-400 text-xs">${terminoCobros.trim() ? 'Ningún cobro coincide con la búsqueda' : 'Sin cobros en este período'}</td></tr>`;
         }
     </script>
 </body>

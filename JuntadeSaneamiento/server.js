@@ -1159,6 +1159,59 @@ app.delete('/api/facturas/:id', ...adminOnly, async (req, res) => {
     }
 });
 
+// ------------------------------------------
+// APARIENCIA del sistema (color del encabezado y del fondo): la ven todos, solo el administrador la cambia
+// ------------------------------------------
+function esColorHex(c) {
+    return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
+}
+
+app.get('/api/configuracion/apariencia', async (req, res) => {
+    try {
+        const r = await pool.query("SELECT valor FROM configuracion WHERE clave = 'apariencia'");
+        let v = {};
+        if (r.rows.length > 0) {
+            try { v = JSON.parse(r.rows[0].valor) || {}; } catch (e) { v = {}; }
+        }
+        res.json({
+            colorEncabezado: esColorHex(v.colorEncabezado) ? v.colorEncabezado.toLowerCase() : null,
+            colorFondo: esColorHex(v.colorFondo) ? v.colorFondo.toLowerCase() : null
+        });
+    } catch (err) {
+        // Si todavía no se creó la tabla de configuración, la página usa los colores originales
+        if (err.code === '42P01') {
+            return res.json({ colorEncabezado: null, colorFondo: null, sinTabla: true });
+        }
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.put('/api/configuracion/apariencia', ...adminOnly, async (req, res) => {
+    const b = req.body || {};
+    try {
+        // Volver a los colores originales
+        if (b.restablecer === true) {
+            await pool.query("DELETE FROM configuracion WHERE clave = 'apariencia'");
+            return res.json({ colorEncabezado: null, colorFondo: null });
+        }
+        if (!esColorHex(b.colorEncabezado) || !esColorHex(b.colorFondo)) {
+            return res.status(400).json({ error: 'Los colores deben tener el formato #RRGGBB (por ejemplo #1e3a8a)' });
+        }
+        const valor = { colorEncabezado: b.colorEncabezado.toLowerCase(), colorFondo: b.colorFondo.toLowerCase() };
+        await pool.query(
+            `INSERT INTO configuracion (clave, valor, actualizado) VALUES ('apariencia', $1, now())
+             ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor, actualizado = now()`,
+            [JSON.stringify(valor)]
+        );
+        res.json(valor);
+    } catch (err) {
+        if (err.code === '42P01') {
+            return res.status(500).json({ error: 'Falta crear la tabla de configuración en la base de datos (ejecuta el SQL indicado).' });
+        }
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // ==========================================
 // 4. RUTAS DE GASTOS / EGRESOS
 // ==========================================
