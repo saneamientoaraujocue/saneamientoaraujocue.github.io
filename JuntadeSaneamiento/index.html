@@ -20,7 +20,6 @@
                 });
                 return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
             }
-            // ¿se lee mejor texto oscuro que blanco sobre este color?
             function textoOscuroSobre(hex) {
                 var L = luminancia(hex);
                 return (L + 0.05) / 0.059 > 1.05 / (L + 0.05);
@@ -54,7 +53,7 @@
                 try {
                     if (tema && (tema.colorEncabezado || tema.colorFondo)) localStorage.setItem(CLAVE, JSON.stringify(tema));
                     else localStorage.removeItem(CLAVE);
-                } catch (e) { /* sin almacenamiento disponible */ }
+                } catch (e) { }
             }
             function leerCache() {
                 try {
@@ -69,7 +68,6 @@
     <!-- Tailwind CSS desde CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Estilos de Impresión para la Factura Exacta */
         @media print {
             body * {
                 visibility: hidden;
@@ -136,15 +134,12 @@
         </div>
     </header>
 
-    <!-- PESTAÑAS DE NAVEGACIÓN (SEPARACIÓN PÚBLICO / ADMIN) -->
+    <!-- PESTAÑAS DE NAVEGACIÓN -->
     <div class="bg-white border-b border-slate-200 shadow-sm no-print">
         <div class="max-w-7xl mx-auto px-4 flex space-x-2 overflow-x-auto">
-            <!-- Pestaña Pública (Visible para todos) -->
             <button onclick="cambiarPestana('cliente')" id="tab-cliente" class="px-4 py-3 text-sm font-semibold border-b-2 border-blue-600 text-blue-600 flex items-center gap-2">
                 🔍 Consulta de Facturas (Clientes)
             </button>
-
-            <!-- Pestañas Privadas (Solo Administrador) -->
             <button onclick="cambiarPestana('lecturas')" id="tab-lecturas" class="tab-admin hidden px-4 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-blue-600 flex items-center gap-2">
                 💧 Lecturas y Facturación
             </button>
@@ -163,7 +158,7 @@
     <!-- CONTENIDO PRINCIPAL -->
     <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full">
 
-        <!-- 1. VISTA CLIENTE: CONSULTA PÚBLICA -->
+        <!-- 1. VISTA CLIENTE -->
         <section id="view-cliente" class="space-y-6">
             <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200 max-w-2xl mx-auto text-center">
                 <h2 class="text-xl font-bold text-slate-800 mb-2">Consulta de Factura de Agua</h2>
@@ -176,7 +171,6 @@
                 </div>
             </div>
 
-            <!-- RESULTADO DE LA BÚSQUEDA DEL CLIENTE -->
             <div id="resultado-busqueda-cliente" class="hidden max-w-xl mx-auto">
                 <div id="contenedor-boleta-cliente"></div>
             </div>
@@ -185,7 +179,6 @@
         <!-- 2. VISTA ADMIN: LECTURAS Y FACTURACIÓN -->
         <section id="view-lecturas" class="hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Formulario de carga de lecturas -->
                 <div class="lg:col-span-5 bg-white p-6 rounded-lg shadow-sm border border-slate-200">
                     <h3 class="text-lg font-bold text-slate-800 mb-4 pb-2 border-b">Cargar Lectura y Generar Factura</h3>
                     <form id="form-lectura" onsubmit="guardarFactura(event)" class="space-y-4">
@@ -256,6 +249,11 @@
                         </div>
 
                         <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Comentario / Detalle de deuda (visible en la factura)</label>
+                            <textarea id="form-comentario" rows="2" maxlength="500" oninput="calcularConsumo()" placeholder="Ej: Deuda de meses anteriores, acuerdo de pago, falta de pago por viaje..." class="w-full p-2 border rounded text-sm"></textarea>
+                        </div>
+
+                        <div>
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Estado de Pago</label>
                             <select id="form-estado-pago" onchange="alCambiarEstado()" class="w-full p-2 border rounded text-sm font-semibold">
                                 <option value="PENDIENTE" class="text-red-600">PENDIENTE</option>
@@ -275,7 +273,7 @@
                     </form>
                 </div>
 
-                <!-- Previsualización de la Boleta Físicamente Exacta -->
+                <!-- Previsualización de la Boleta -->
                 <div class="lg:col-span-7 space-y-4">
                     <div class="flex justify-between items-center no-print">
                         <h3 class="text-lg font-bold text-slate-800">Vista Previa del Comprobante</h3>
@@ -285,7 +283,6 @@
                     </div>
 
                     <div id="factura-imprimible" class="bg-white p-6 border-factura rounded shadow-sm text-xs space-y-3 font-sans text-slate-900">
-                        <!-- ENCABEZADO BOLETA -->
                         <div class="flex justify-between items-start border-b pb-2">
                             <div>
                                 <h2 class="font-bold text-sm uppercase">Junta de Saneamiento Santa Rosa Mi II. Calle San Antonio</h2>
@@ -299,14 +296,12 @@
                             </div>
                         </div>
 
-                        <!-- PERÍODO -->
                         <div class="border rounded p-1.5 text-center bg-slate-50 font-semibold grid grid-cols-3 gap-1">
                             <div>Ciclo: <span id="doc-ciclo">7/26</span></div>
                             <div>Emisión: <span id="doc-emision">10/08/26</span></div>
                             <div>Vencimiento: <span id="doc-vencimiento">23/08/26</span></div>
                         </div>
 
-                        <!-- TABLA INFORMACIÓN DE CONSUMO -->
                         <table class="w-full border-collapse border border-slate-300 text-center">
                             <thead>
                                 <tr class="bg-slate-100 font-bold">
@@ -326,7 +321,6 @@
                             </tbody>
                         </table>
 
-                        <!-- LEYENDA TARIFARIO DE AGUA -->
                         <div class="text-[10px] space-y-0.5 text-slate-700 bg-slate-50 p-2 rounded border border-slate-200">
                             <p class="font-bold">Información importante sobre el pago:</p>
                             <p>* Cada usuario abonará veinte mil gs. hasta 15 mil litros de agua utilizadas, eso corresponde al pago mínimo.</p>
@@ -335,7 +329,6 @@
                             <p class="italic text-[9px] mt-1">El uso racional del agua ayuda a garantizar la disponibilidad para futura generación, cuidémosla, juntos podemos!!!</p>
                         </div>
 
-                        <!-- MONTOS CONCEPTOS -->
                         <table class="w-full border-collapse border border-slate-300">
                             <thead>
                                 <tr class="bg-slate-100">
@@ -363,7 +356,12 @@
                             </tbody>
                         </table>
 
-                        <!-- PIE DE FACTURA CON SELLO / ESTADO DE PAGO -->
+                        <!-- COMENTARIO / OBSERVACIÓN VISIBLE EN LA FACTURA -->
+                        <div id="doc-bloque-comentario" class="hidden border border-amber-300 bg-amber-50 rounded p-2 text-[11px] text-slate-800">
+                            <span class="font-bold uppercase text-[10px] text-amber-900">Observación / Detalle:</span>
+                            <p id="doc-comentario" class="mt-0.5 whitespace-pre-line"></p>
+                        </div>
+
                         <div class="pt-4 flex justify-between items-end">
                             <div class="text-center">
                                 <div class="w-24 h-24 rounded-full border-2 border-purple-800 text-purple-900 flex flex-col items-center justify-center p-1 text-[8px] font-bold leading-tight mx-auto uppercase">
@@ -382,6 +380,7 @@
                     </div>
                 </div>
             </div>
+
             <!-- FACTURAS EMITIDAS Y COBROS -->
             <div class="bg-white rounded-lg shadow-sm border border-slate-200 p-5 space-y-3">
                 <div class="flex flex-wrap justify-between items-center gap-3">
@@ -400,7 +399,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <input type="search" id="buscar-facturas" oninput="renderFacturasEmitidas()" autocomplete="off"
-                        placeholder="🔍 Buscar por usuario, C.I., medidor, N° de factura, ciclo, fecha o monto..."
+                        placeholder="🔍 Buscar por usuario, C.I., medidor, N° de factura, ciclo, comentario, fecha o monto..."
                         class="flex-1 min-w-[220px] p-2 border rounded text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                     <span id="facturas-resumen" class="text-xs text-slate-500"></span>
                 </div>
@@ -447,9 +446,7 @@
                             <th class="p-3 text-center">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody id="tabla-usuarios-body" class="divide-y divide-slate-200">
-                        <!-- Carga dinámica vía JS -->
-                    </tbody>
+                    <tbody id="tabla-usuarios-body" class="divide-y divide-slate-200"></tbody>
                 </table>
             </div>
         </section>
@@ -457,7 +454,6 @@
         <!-- 4. VISTA ADMIN: REGISTRO DE GASTOS -->
         <section id="view-gastos" class="hidden space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Form Cargar Gasto -->
                 <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
                     <h3 class="text-md font-bold text-slate-800 mb-4 pb-2 border-b">Cargar Nuevo Gasto</h3>
                     <form id="form-gasto" onsubmit="guardarGasto(event)" class="space-y-4">
@@ -491,7 +487,6 @@
                     </form>
                 </div>
 
-                <!-- Tabla de Gastos -->
                 <div class="md:col-span-2 bg-white p-6 rounded-lg shadow-sm border border-slate-200 space-y-4">
                     <div class="flex justify-between items-center">
                         <h3 class="text-md font-bold text-slate-800">Historial de Egresos</h3>
@@ -519,9 +514,7 @@
                                     <th class="p-2 text-center">Acción</th>
                                 </tr>
                             </thead>
-                            <tbody id="tabla-gastos-body" class="divide-y divide-slate-200">
-                                <!-- JS -->
-                            </tbody>
+                            <tbody id="tabla-gastos-body" class="divide-y divide-slate-200"></tbody>
                         </table>
                     </div>
                 </div>
@@ -537,7 +530,6 @@
                 </div>
             </div>
 
-            <!-- FILTROS DE PERÍODO -->
             <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 flex flex-wrap gap-4 items-end">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Año</label>
@@ -552,7 +544,6 @@
                 </div>
             </div>
 
-            <!-- MÉTRICAS CLAVE -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div class="bg-white p-5 rounded-lg border-l-4 border-green-500 shadow-sm border">
                     <p class="text-xs font-bold text-slate-500 uppercase">Total Recaudado (Ingresos)</p>
@@ -573,7 +564,6 @@
                 </div>
             </div>
 
-            <!-- RESUMEN MES A MES -->
             <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
                 <h4 class="text-sm font-bold text-slate-800 mb-3">Resumen mes a mes</h4>
                 <div class="overflow-x-auto">
@@ -592,7 +582,6 @@
                 </div>
             </div>
 
-            <!-- RECAUDACIÓN POR CICLO -->
             <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
                 <h4 class="text-sm font-bold text-slate-800">Recaudación por ciclo</h4>
                 <p class="text-xs text-slate-500 mb-3">Cuánto se facturó en cada ciclo (mes de consumo) y cuánto se cobró de eso, sin importar en qué mes entró el dinero. Se muestran los ciclos emitidos en el año elegido.</p>
@@ -612,7 +601,6 @@
                 </div>
             </div>
 
-            <!-- DETALLE DE COBROS -->
             <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
                 <h4 class="text-sm font-bold text-slate-800">Detalle de cobros</h4>
                 <p class="text-xs text-slate-500 mb-3">Cada pago recibido en el período elegido: cuándo se cobró y a qué ciclo corresponde (con la fecha en que se emitió esa factura).</p>
@@ -645,10 +633,10 @@
     <!-- FOOTER -->
     <footer class="bg-slate-800 text-slate-400 text-xs py-4 text-center no-print">
         <p>© 2026 Junta de Saneamiento Santa Rosa Mi II - Curuguaty, Paraguay</p>
-                <p>© THIAGO SYSTEMS</p>
+        <p>© THIAGO SYSTEMS</p>
     </footer>
 
-    <!-- MODAL DE VISUALIZACIÓN DE COMPROBANTE PARA EL CLIENTE -->
+    <!-- MODAL COMPROBANTE CLIENTE -->
     <div id="modal-comprobante-cliente" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4 z-50 overflow-y-auto">
         <div class="bg-white rounded-lg shadow-2xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2 no-print">
@@ -663,13 +651,11 @@
                 </div>
             </div>
 
-            <div id="contenido-comprobante-modal" class="bg-white p-4 border-factura rounded text-xs space-y-3 font-sans text-slate-900">
-                <!-- Se llena dinámicamente vía JS -->
-            </div>
+            <div id="contenido-comprobante-modal" class="bg-white p-4 border-factura rounded text-xs space-y-3 font-sans text-slate-900"></div>
         </div>
     </div>
 
-    <!-- MODAL INICIO DE SESIÓN ADMIN -->
+    <!-- MODAL LOGIN ADMIN -->
     <div id="modal-login" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 space-y-4">
             <h3 class="text-lg font-bold text-slate-800">Acceso Administrador</h3>
@@ -732,7 +718,7 @@
         </div>
     </div>
 
-    <!-- MODAL CONFIGURACIÓN DEL ADMINISTRADOR -->
+    <!-- MODAL CONFIGURACIÓN -->
     <div id="modal-config" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div>
@@ -746,7 +732,6 @@
                 <button id="cfg-tab-apariencia" onclick="cambiarTabConfig('apariencia')" class="px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500">Apariencia</button>
             </div>
 
-            <!-- Mi acceso -->
             <div id="cfg-panel-acceso" class="space-y-4">
                 <p class="text-xs text-slate-600">Sesión iniciada como: <strong id="cfg-usuario-actual"></strong></p>
                 <div class="space-y-3">
@@ -774,7 +759,6 @@
                 </div>
             </div>
 
-            <!-- Apariencia -->
             <div id="cfg-panel-apariencia" class="hidden space-y-4">
                 <p class="text-xs text-slate-500">Elige los colores del sistema. Los cambios se ven al instante; al guardar, los ven todos (también los clientes) y en cualquier dispositivo.</p>
                 <div>
@@ -807,7 +791,6 @@
                 </div>
             </div>
 
-            <!-- Lectores -->
             <div id="cfg-panel-lectores" class="hidden space-y-4">
                 <p class="text-xs text-slate-500">Son las personas que salen a tomar las lecturas de los medidores. Cada una tiene su propio usuario y contraseña, y solo puede cargar lecturas.</p>
                 <div id="cfg-lista-lectores" class="border rounded divide-y text-sm"></div>
@@ -915,16 +898,35 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lectura actual</label>
-                        <input type="number" id="ef-lectura-actual" min="0" required oninput="calcularEdicionFactura()" class="w-full p-2 border rounded text-sm">
+                        <input type="number" id="ef-lectura-actual" min="0" required oninput="onCambioLecturaEdicion()" class="w-full p-2 border rounded text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-semibold text-slate-600 uppercase">Monto Agua (Gs.)</label>
+                            <button type="button" onclick="recalcularAguaEdicion()" class="text-[10px] text-blue-600 underline">Auto</button>
+                        </div>
+                        <input type="number" id="ef-monto-agua" min="0" required oninput="calcularEdicionFactura()" class="w-full p-2 border rounded text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Otros / Recargos (Gs.)</label>
+                        <input type="number" id="ef-otros" min="0" value="0" oninput="calcularEdicionFactura()" class="w-full p-2 border rounded text-sm">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Otros conceptos / Recargos (Gs.)</label>
-                    <input type="number" id="ef-otros" min="0" value="0" oninput="calcularEdicionFactura()" class="w-full p-2 border rounded text-sm">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Estado</label>
+                    <select id="ef-estado" onchange="calcularEdicionFactura()" class="w-full p-2 border rounded text-sm font-semibold">
+                        <option value="PENDIENTE">PENDIENTE</option>
+                        <option value="PAGADO">PAGADO</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Comentario / Detalle de deuda (visible en factura)</label>
+                    <textarea id="ef-comentario" rows="2" maxlength="500" placeholder="Motivo de deuda, acuerdo de pago o aclaración..." class="w-full p-2 border rounded text-sm"></textarea>
                 </div>
                 <div id="ef-calculo" class="text-xs bg-blue-50 border border-blue-100 rounded p-3 space-y-1"></div>
                 <p id="ef-aviso" class="text-[11px] text-red-600 font-semibold"></p>
-                <p class="text-[11px] text-slate-500">Solo se puede modificar la última factura de cada usuario. Los pagos se corrigen desde "Ver pagos".</p>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="cerrarModalEditarFactura()" class="px-4 py-2 text-slate-600 text-xs font-semibold">Cancelar</button>
                     <button type="submit" id="btn-guardar-edicion-factura" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold disabled:opacity-50">Guardar cambios</button>
@@ -977,7 +979,6 @@
     <script>
         const API_URL = "https://saneamientoaraujocue-github-io.onrender.com/api";
 
-        // ----- Sesión con token: se guarda solo mientras la pestaña esté abierta -----
         const TOKEN_KEY = 'junta_token';
         function tokenActual() {
             try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
@@ -986,10 +987,9 @@
             try {
                 if (token) sessionStorage.setItem(TOKEN_KEY, token);
                 else sessionStorage.removeItem(TOKEN_KEY);
-            } catch (e) { /* sin almacenamiento disponible */ }
+            } catch (e) { }
         }
 
-        // Llamada al servidor con el token. Si el servidor dice que la sesión ya no sirve, se cierra la sesión.
         async function api(ruta, opciones = {}) {
             const headers = Object.assign({}, opciones.headers);
             const token = tokenActual();
@@ -1028,7 +1028,6 @@
             restaurarSesion();
         };
 
-        // 1. CARGA DE DATOS EN VIVO
         async function cargarUsuariosDesdeBD() {
             try {
                 const res = await api(`/usuarios`);
@@ -1042,10 +1041,15 @@
             }
         }
 
-        // Evita que un texto de la base se interprete como HTML
-        function esc(t) {
-            return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        }
+       function esc(t) {
+    return String(t ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[c]));
+}
 
         function pagadoDe(f) { return Number(f.monto_pagado) || 0; }
         function saldoDe(f) { return Math.max(0, (Number(f.monto_total ?? f.montoTotal) || 0) - pagadoDe(f)); }
@@ -1060,7 +1064,6 @@
 
         function estadoTexto(f) { return esParcial(f) ? 'PARCIAL' : f.estado; }
 
-        // Línea de montos: total, o saldo si ya hubo pagos parciales
         function resumenMontos(f) {
             const total = Number(f.monto_total ?? f.montoTotal) || 0;
             const pagado = pagadoDe(f);
@@ -1072,14 +1075,12 @@
             return `Total: ${total.toLocaleString()} Gs.`;
         }
 
-        // Aviso "Incluida en la factura N° X" para las deudas trasladadas
         function notaTraslado(f, lista) {
             if (f.estado !== 'TRASLADADA') return '';
             const destino = lista.find(x => Number(x.id) === Number(f.trasladada_a));
             return `<div class="text-[10px] text-slate-500 mt-0.5">${destino ? 'Incluida en la factura N° ' + esc(destino.num_factura) : 'Incluida en una factura posterior'}</div>`;
         }
 
-        // Tarifa del agua: 20.000 hasta 15.000 L; de 15.001 a 25.000 L, 2 Gs. por litro más; desde 25.001 L, 3 Gs. por litro más
         function tarifaAgua(consumo) {
             let monto = 20000;
             if (consumo > 15000 && consumo <= 25000) {
@@ -1098,7 +1099,6 @@
         function renderFacturasEmitidas() {
             const filtro = document.getElementById('filtro-facturas').value;
 
-            // Selector de ciclo (mes): se arma con los ciclos que existen
             const selCiclo = document.getElementById('filtro-ciclo-facturas');
             const cicloPrevio = selCiclo.value;
             const ciclos = [];
@@ -1111,7 +1111,7 @@
             const terminoFacturas = (document.getElementById('buscar-facturas') || {}).value || '';
             const lista = facturas.filter(f =>
                 (filtro === 'TODAS' || f.estado === filtro) && (ciclo === 'TODOS' || f.ciclo === ciclo) &&
-                coincideBusqueda([f.num_factura, f.nombre, f.ci, f.medidor, f.ciclo, String(f.emision || '').slice(0, 10),
+                coincideBusqueda([f.num_factura, f.nombre, f.ci, f.medidor, f.ciclo, f.comentario, String(f.emision || '').slice(0, 10),
                     f.estado, estadoTexto(f), f.fecha_pago, f.monto_total], terminoFacturas));
             document.getElementById('facturas-resumen').textContent = terminoFacturas.trim()
                 ? `${lista.length} resultado(s)` : '';
@@ -1133,7 +1133,10 @@
                 return `
                 <tr class="border-b border-slate-100">
                     <td class="p-2 text-xs">${esc(f.num_factura)}</td>
-                    <td class="p-2 text-xs font-semibold text-slate-700">${esc(f.nombre)}</td>
+                    <td class="p-2 text-xs font-semibold text-slate-700">
+                        ${esc(f.nombre)}
+                        ${f.comentario ? `<div class="text-[10px] font-normal text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 mt-0.5 max-w-[220px] truncate" title="${esc(f.comentario)}">💬 ${esc(f.comentario)}</div>` : ''}
+                    </td>
                     <td class="p-2 text-xs">${esc(f.ciclo)}</td>
                     <td class="p-2 text-xs">${esc(f.emision)}</td>
                     <td class="p-2 text-xs text-right">
@@ -1149,10 +1152,10 @@
                     <td class="p-2 text-center">
                         <div class="flex flex-col items-center gap-1">
                             ${f.estado === 'PENDIENTE' ? `<button onclick="abrirModalPago(${Number(f.id)})" class="bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold px-2 py-1 rounded">Registrar pago</button>` : ''}
-                            ${esUltimaDelUsuario(f) ? `<div class="flex gap-1">
+                            <div class="flex gap-1">
                                 <button onclick="abrirModalEditarFactura(${Number(f.id)})" class="bg-blue-100 text-blue-700 hover:bg-blue-200 text-[11px] font-bold px-2 py-1 rounded">Editar</button>
                                 <button onclick="eliminarFactura(${Number(f.id)})" class="bg-red-100 text-red-600 hover:bg-red-200 text-[11px] font-bold px-2 py-1 rounded">Eliminar</button>
-                            </div>` : ''}
+                            </div>
                         </div>
                     </td>
                 </tr>`;
@@ -1162,28 +1165,30 @@
                     : 'No hay facturas en esta vista'}</td></tr>`;
         }
 
-        // Solo la última factura de cada usuario se puede modificar o eliminar (las siguientes arrastran su deuda)
-        function esUltimaDelUsuario(f) {
-            if (f.usuario_id === null || f.usuario_id === undefined) return true;
-            return !facturas.some(x => Number(x.usuario_id) === Number(f.usuario_id) && Number(x.id) > Number(f.id));
-        }
-
-        // ----- Modificar factura -----
+        // ----- Modificar factura individual (incluidas pagadas, monto/precio y comentario) -----
         let facturaEditandoId = null;
 
         function abrirModalEditarFactura(id) {
             const f = facturas.find(x => Number(x.id) === Number(id));
-            if (!f || !esUltimaDelUsuario(f)) return;
+            if (!f) return;
             facturaEditandoId = f.id;
+            const ant = Number(f.lectura_anterior) || 0;
+            const act = Number(f.lectura_actual) || 0;
+            const consumo = Math.max(0, act - ant);
+            const aguaActual = f.monto_agua !== undefined && f.monto_agua !== null ? Number(f.monto_agua) : tarifaAgua(consumo);
+
             document.getElementById('ef-resumen').innerHTML = `
-                <div><strong>${esc(f.nombre)}</strong> · Factura N° ${esc(f.num_factura)}</div>
+                <div><strong>${esc(f.nombre)}</strong> · Factura N° ${esc(f.num_factura)} · Estado actual: <strong>${esc(f.estado)}</strong></div>
                 <div>Deuda anterior incluida: ${(Number(f.deuda_anterior) || 0).toLocaleString()} Gs. · Pagado: ${pagadoDe(f).toLocaleString()} Gs.</div>`;
             document.getElementById('ef-ciclo').value = f.ciclo || '';
             document.getElementById('ef-emision').value = String(f.emision || '').slice(0, 10);
             document.getElementById('ef-vencimiento').value = String(f.vencimiento || '').slice(0, 10);
-            document.getElementById('ef-lectura-anterior').value = Number(f.lectura_anterior) || 0;
-            document.getElementById('ef-lectura-actual').value = Number(f.lectura_actual) || 0;
+            document.getElementById('ef-lectura-anterior').value = ant;
+            document.getElementById('ef-lectura-actual').value = act;
+            document.getElementById('ef-monto-agua').value = aguaActual;
             document.getElementById('ef-otros').value = Number(f.monto_otros) || 0;
+            document.getElementById('ef-estado').value = f.estado === 'PAGADO' ? 'PAGADO' : 'PENDIENTE';
+            document.getElementById('ef-comentario').value = f.comentario || '';
             document.getElementById('btn-guardar-edicion-factura').disabled = false;
             calcularEdicionFactura();
             document.getElementById('modal-editar-factura').classList.remove('hidden');
@@ -1194,28 +1199,41 @@
             facturaEditandoId = null;
         }
 
+        function onCambioLecturaEdicion() {
+            recalcularAguaEdicion();
+        }
+
+        function recalcularAguaEdicion() {
+            const f = facturas.find(x => Number(x.id) === Number(facturaEditandoId));
+            if (!f) return;
+            const ant = Number(f.lectura_anterior) || 0;
+            const act = Number(document.getElementById('ef-lectura-actual').value) || 0;
+            document.getElementById('ef-monto-agua').value = tarifaAgua(Math.max(0, act - ant));
+            calcularEdicionFactura();
+        }
+
         function calcularEdicionFactura() {
             const f = facturas.find(x => Number(x.id) === Number(facturaEditandoId));
             if (!f) return;
             const ant = Number(f.lectura_anterior) || 0;
             const act = Number(document.getElementById('ef-lectura-actual').value) || 0;
-            const otros = Number(document.getElementById('ef-otros').value) || 0;
+            const agua = Math.max(0, Number(document.getElementById('ef-monto-agua').value) || 0);
+            const otros = Math.max(0, Number(document.getElementById('ef-otros').value) || 0);
             const consumo = Math.max(0, act - ant);
-            const agua = tarifaAgua(consumo);
             const deuda = Number(f.deuda_anterior) || 0;
             const total = agua + otros + deuda;
-            const pagado = pagadoDe(f);
+            const estadoSel = document.getElementById('ef-estado').value;
+            const pagadoEstimado = estadoSel === 'PAGADO' ? total : Math.min(pagadoDe(f), total);
+
             document.getElementById('ef-calculo').innerHTML = `
                 <div class="flex justify-between"><span>Consumo</span><strong>${consumo.toLocaleString()} L</strong></div>
-                <div class="flex justify-between"><span>Agua</span><strong>${agua.toLocaleString()} Gs.</strong></div>
+                <div class="flex justify-between"><span>Monto Agua</span><strong>${agua.toLocaleString()} Gs.</strong></div>
                 <div class="flex justify-between"><span>Otros conceptos</span><strong>${otros.toLocaleString()} Gs.</strong></div>
                 <div class="flex justify-between"><span>Deuda anterior</span><strong>${deuda.toLocaleString()} Gs.</strong></div>
                 <div class="flex justify-between border-t pt-1 text-sm"><span>Nuevo total</span><strong>${total.toLocaleString()} Gs.</strong></div>
-                <div class="flex justify-between"><span>Ya pagado</span><strong>${pagado.toLocaleString()} Gs.</strong></div>
-                <div class="flex justify-between"><span>Saldo</span><strong>${Math.max(0, total - pagado).toLocaleString()} Gs.</strong></div>`;
+                <div class="flex justify-between"><span>Pagado / Saldo</span><strong>${pagadoEstimado.toLocaleString()} / ${Math.max(0, total - pagadoEstimado).toLocaleString()} Gs.</strong></div>`;
             document.getElementById('ef-aviso').textContent =
-                act < ant ? `La lectura actual no puede ser menor que la anterior (${ant.toLocaleString()}).`
-                : total < pagado ? `El nuevo total es menor que lo ya pagado. Anula primero ese pago desde "Ver pagos".` : '';
+                act < ant ? `La lectura actual no puede ser menor que la anterior (${ant.toLocaleString()}).` : '';
         }
 
         async function guardarEdicionFactura(e) {
@@ -1224,13 +1242,16 @@
             if (!f) return;
             const ant = Number(f.lectura_anterior) || 0;
             const act = Number(document.getElementById('ef-lectura-actual').value);
+            const montoAgua = Number(document.getElementById('ef-monto-agua').value);
             const otros = Number(document.getElementById('ef-otros').value) || 0;
+            const estado = document.getElementById('ef-estado').value;
+            const comentario = document.getElementById('ef-comentario').value.trim();
+
             if (!Number.isFinite(act) || act < ant) return alert(`La lectura actual no puede ser menor que la anterior (${ant.toLocaleString()}).`);
-            const consumo = act - ant;
-            const montoAgua = tarifaAgua(consumo);
-            const total = montoAgua + otros + (Number(f.deuda_anterior) || 0);
-            if (total < pagadoDe(f)) return alert('El nuevo total es menor que lo ya pagado. Anula primero ese pago desde "Ver pagos".');
-            if (!confirm(`¿Guardar los cambios en la factura N° ${f.num_factura} de ${f.nombre}?\n\nNuevo total: ${total.toLocaleString()} Gs. (antes ${(Number(f.monto_total) || 0).toLocaleString()} Gs.)`)) return;
+            if (!Number.isFinite(montoAgua) || montoAgua < 0) return alert('Ingresa un monto de agua válido.');
+
+            const total = Math.round(montoAgua + otros + (Number(f.deuda_anterior) || 0));
+            if (!confirm(`¿Guardar los cambios en la factura N° ${f.num_factura} de ${f.nombre}?\n\nEstado: ${estado} · Nuevo total: ${total.toLocaleString()} Gs. (antes ${(Number(f.monto_total) || 0).toLocaleString()} Gs.)`)) return;
 
             const boton = document.getElementById('btn-guardar-edicion-factura');
             boton.disabled = true;
@@ -1244,7 +1265,9 @@
                         vencimiento: document.getElementById('ef-vencimiento').value,
                         lecturaActual: act,
                         montoAgua,
-                        montoOtros: otros
+                        montoOtros: otros,
+                        estado,
+                        comentario
                     })
                 });
                 const datos = await res.json().catch(() => ({}));
@@ -1263,19 +1286,21 @@
             }
         }
 
-        // ----- Eliminar factura -----
+        // ----- Eliminar ÚNICAMENTE esta factura -----
         async function eliminarFactura(id) {
             const f = facturas.find(x => Number(x.id) === Number(id));
-            if (!f || !esUltimaDelUsuario(f)) return;
+            if (!f) return;
             const susPagos = pagos.filter(p => Number(p.factura_id) === Number(f.id));
             const efectivo = susPagos.filter(p => !p.anticipo_id).reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
             const credito = susPagos.filter(p => p.anticipo_id).reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
-            const reabre = facturas.filter(x => Number(x.trasladada_a) === Number(f.id)).length;
-            const aviso = [`¿Eliminar la factura N° ${f.num_factura} de ${f.nombre} (${f.ciclo})?`, ''];
-            if (efectivo > 0) aviso.push(`• Se borrarán los pagos registrados en ella: ${efectivo.toLocaleString()} Gs. (dejarán de contar en los reportes).`);
+            const aviso = [
+                `¿Eliminar SOLO la factura N° ${f.num_factura} de ${f.nombre} (${f.ciclo})?`,
+                'Las demás facturas de este usuario y de los demás vecinos NO se eliminarán.',
+                ''
+            ];
+            if (efectivo > 0) aviso.push(`• Se borrarán los pagos registrados en esta factura: ${efectivo.toLocaleString()} Gs.`);
             if (credito > 0) aviso.push(`• Se devolverán ${credito.toLocaleString()} Gs. de saldo a favor al usuario.`);
-            if (reabre > 0) aviso.push(`• ${reabre} factura(s) anterior(es) que se habían trasladado a esta volverán a quedar PENDIENTES.`);
-            aviso.push(`• La lectura anterior del usuario volverá a ${(Number(f.lectura_anterior) || 0).toLocaleString()}.`, '', 'Esta acción no se puede deshacer.');
+            aviso.push('', 'Esta acción no se puede deshacer.');
             if (!confirm(aviso.join('\n'))) return;
 
             try {
@@ -1293,7 +1318,7 @@
             }
         }
 
-        // ----- Registrar pago (total o parcial) -----
+        // ----- Registrar pago -----
         let facturaPagoActual = null;
 
         function abrirModalPago(id) {
@@ -1315,7 +1340,6 @@
             document.getElementById('modal-pago').classList.remove('hidden');
         }
 
-        // Avisa en pantalla si el monto es menor o mayor que el saldo
         function actualizarHintExcedente() {
             const el = document.getElementById('pago-excedente-hint');
             const f = facturaPagoActual;
@@ -1356,7 +1380,6 @@
             if (fecha > hoyLocal() &&
                 !confirm(`La fecha de pago (${fecha}) es una fecha futura.\n\n¿Registrar el pago con esa fecha?`)) return;
 
-            // Si paga de más, el excedente queda a favor del usuario (se pide confirmación expresa)
             const excedente = Math.max(0, monto - saldo);
             if (excedente > 0 &&
                 !confirm(`El monto supera el saldo de la factura por ${excedente.toLocaleString()} Gs.\n\nEse excedente quedará como SALDO A FAVOR del usuario y se descontará automáticamente de sus próximas facturas.\n\n¿Registrar el pago de ${monto.toLocaleString()} Gs. con ese excedente?`)) return;
@@ -1389,7 +1412,6 @@
             }
         }
 
-        // ----- Historial de pagos de una factura (con opción de anular) -----
         function verPagosFactura(id) {
             const f = facturas.find(x => Number(x.id) === Number(id));
             if (!f) return;
@@ -1445,8 +1467,7 @@
             }
         }
 
-        // ----- Configuración del administrador -----
-        // ----- Pestañas de Configuración y cuentas de lectores -----
+        // ----- Configuración y Apariencia -----
         let lectores = [];
 
         function cambiarTabConfig(tab) {
@@ -1459,7 +1480,6 @@
             if (tab === 'apariencia') prepararApariencia(); else revertirVistaPreviaTema();
         }
 
-        // ----- Apariencia: color del encabezado y del fondo -----
         const PRESETS_TEMA = [
             { nombre: 'Azul (original)', enc: '#1e3a8a', fondo: '#f1f5f9' },
             { nombre: 'Verde agua', enc: '#0f766e', fondo: '#f0fdfa' },
@@ -1471,7 +1491,6 @@
         ];
         let temaGuardado = { colorEncabezado: null, colorFondo: null };
 
-        // Trae los colores guardados en el servidor (los ve cualquiera, incluso sin iniciar sesión)
         async function cargarTemaServidor() {
             try {
                 const res = await fetch(`${API_URL}/configuracion/apariencia`);
@@ -1483,9 +1502,7 @@
                 };
                 TemaJunta.aplicar(temaGuardado);
                 TemaJunta.guardarCache(temaGuardado);
-            } catch (error) {
-                // sin conexión: se queda con los últimos colores que se vieron
-            }
+            } catch (error) { }
         }
 
         function revertirVistaPreviaTema() {
@@ -1505,7 +1522,6 @@
             vistaPreviaTema();
         }
 
-        // Muestra en vivo lo que se está eligiendo (todavía sin guardar)
         function vistaPreviaTema() {
             const enc = document.getElementById('ap-color-encabezado').value;
             const fondo = document.getElementById('ap-color-fondo').value;
@@ -1651,9 +1667,7 @@
         async function cambiarPasswordLector(id) {
             const l = lectores.find(x => Number(x.id) === Number(id));
             if (!l) return;
-            const nueva = prompt(`Nueva contraseña para ${l.nombre} (mínimo 8 caracteres):
-
-Sus sesiones abiertas se cerrarán.`);
+            const nueva = prompt(`Nueva contraseña para ${l.nombre} (mínimo 8 caracteres):\n\nSus sesiones abiertas se cerrarán.`);
             if (nueva === null) return;
             if (nueva.length < 8) return alert('La contraseña debe tener al menos 8 caracteres.');
             if (await actualizarLector(id, { password: nueva })) alert('Contraseña cambiada. Avísale al lector.');
@@ -1662,9 +1676,7 @@ Sus sesiones abiertas se cerrarán.`);
         async function alternarLector(id) {
             const l = lectores.find(x => Number(x.id) === Number(id));
             if (!l) return;
-            if (l.activo && !confirm(`¿Desactivar a ${l.nombre}?
-
-Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
+            if (l.activo && !confirm(`¿Desactivar a ${l.nombre}?\n\nDejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             await actualizarLector(id, { activo: !l.activo });
         }
 
@@ -1734,14 +1746,12 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // Saldo a favor de un usuario = lo que pagó de más o por adelantado y todavía no se descontó
         function saldoFavorDe(idUsuario) {
             return anticipos
                 .filter(a => Number(a.usuario_id) === Number(idUsuario))
                 .reduce((acc, a) => acc + Math.max(0, (Number(a.monto) || 0) - (Number(a.aplicado) || 0)), 0);
         }
 
-        // Deuda anterior de un usuario = suma de sus facturas que siguen PENDIENTES
         function actualizarDeudaAnterior() {
             const id = parseInt(document.getElementById('select-usuario').value);
             const pendientes = Number.isInteger(id)
@@ -1759,8 +1769,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             calcularConsumo();
         }
 
-        // El N° de factura siguiente = el mayor número existente + 1 (la primera es la 1).
-        // Es el mismo cálculo que hace el servidor, que es quien asigna el número definitivo.
         function actualizarNumeroFactura() {
             const mayor = facturas.reduce((m, f) => /^\d+$/.test(String(f.num_factura)) ? Math.max(m, parseInt(f.num_factura, 10)) : m, 0);
             document.getElementById('doc-num-factura').innerText = mayor + 1;
@@ -1799,8 +1807,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // 2. AUTENTICACIÓN ADMIN
-        // Muestra el panel de administración y carga los datos (solo después de tener sesión)
         function iniciarSesionAdmin(admin) {
             adminActual = admin;
             esAdmin = true;
@@ -1850,7 +1856,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // Al recargar la página: si todavía hay un token válido, se recupera la sesión
         async function restaurarSesion() {
             if (!tokenActual()) return;
             try {
@@ -1863,16 +1868,13 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                 } else {
                     guardarToken('');
                 }
-            } catch (error) {
-                // sin conexión: se queda en la vista pública
-            }
+            } catch (error) { }
         }
 
         function cerrarSesionAdmin() {
             esAdmin = false;
             adminActual = null;
             guardarToken('');
-            // Se vacían los datos de administración que estaban en pantalla
             usuarios = []; facturas = []; pagos = []; anticipos = []; gastos = [];
             renderUsuarios(); renderSelectUsuarios(); renderFacturasEmitidas(); renderGastos(); refrescarReporte();
             document.getElementById('btn-config').classList.add('hidden');
@@ -1884,7 +1886,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             cambiarPestana('cliente');
         }
 
-        // 3. BÚSQUEDA PÚBLICA PAGO / CLIENTE 24/7
         let ultimaBusquedaCliente = '';
         let ultimaFacturaCliente = null;
         let historialCliente = [];
@@ -1915,6 +1916,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                                 </div>
                                 <p class="text-xs text-slate-600"><strong>Usuario:</strong> ${esc(f.nombre)}</p>
                                 <p class="text-xs text-slate-600"><strong>Medidor:</strong> ${esc(f.medidor)}</p>
+                                ${f.comentario ? `<p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1 mt-1"><strong>Detalle:</strong> ${esc(f.comentario)}</p>` : ''}
                                 <p class="text-sm font-bold text-blue-900">${resumenMontos(f)}</p>
                             </div>
                             <div class="flex flex-col gap-2 shrink-0">
@@ -1974,6 +1976,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                                         <span class="px-2 py-0.5 rounded text-[10px] font-bold ${estadoClase(f)}">${esc(estadoTexto(f))}</span>
                                     </div>
                                     <div>Ciclo: ${esc(f.ciclo)} · Emisión: ${esc(f.emision)}</div>
+                                    ${f.comentario ? `<div class="text-amber-900 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">Detalle: ${esc(f.comentario)}</div>` : ''}
                                     ${notaTraslado(f, historialCliente)}
                                     <div class="font-bold text-blue-900">${resumenMontos(f)}</div>
                                 </div>
@@ -1998,20 +2001,20 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                 <div class="flex justify-between items-start border-b pb-2">
                     <div>
                         <h2 class="font-bold text-sm uppercase">Junta de Saneamiento Santa Rosa Mi II. Calle San Antonio</h2>
-                        <p>Nombres del usuario: <strong>${f.nombre}</strong></p>
-                        <p>C.I.N°: <strong>${f.ci}</strong></p>
-                        <p>Dirección: ${f.direccion}</p>
-                        <p>Medidor N°: <strong>${f.medidor}</strong></p>
+                        <p>Nombres del usuario: <strong>${esc(f.nombre)}</strong></p>
+                        <p>C.I.N°: <strong>${esc(f.ci)}</strong></p>
+                        <p>Dirección: ${esc(f.direccion)}</p>
+                        <p>Medidor N°: <strong>${esc(f.medidor)}</strong></p>
                     </div>
                     <div class="text-right">
-                        <span class="font-bold text-sm">N° ${f.num_factura || f.numFactura}</span>
+                        <span class="font-bold text-sm">N° ${esc(f.num_factura || f.numFactura)}</span>
                     </div>
                 </div>
 
                 <div class="border rounded p-1.5 text-center bg-slate-50 font-semibold grid grid-cols-3 gap-1">
-                    <div>Ciclo: ${f.ciclo}</div>
-                    <div>Emisión: ${f.emision}</div>
-                    <div>Vencimiento: ${f.vencimiento}</div>
+                    <div>Ciclo: ${esc(f.ciclo)}</div>
+                    <div>Emisión: ${esc(f.emision)}</div>
+                    <div>Vencimiento: ${esc(f.vencimiento)}</div>
                 </div>
 
                 <table class="w-full border-collapse border border-slate-300 text-center text-xs">
@@ -2075,6 +2078,12 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                     </tbody>
                 </table>
 
+                ${f.comentario ? `
+                <div class="border border-amber-300 bg-amber-50 rounded p-2 text-[11px] text-slate-800">
+                    <span class="font-bold uppercase text-[10px] text-amber-900">Observación / Detalle:</span>
+                    <p class="mt-0.5 whitespace-pre-line">${esc(f.comentario)}</p>
+                </div>` : ''}
+
                 <div class="pt-4 flex justify-between items-end">
                     <div class="text-center">
                         <div class="w-20 h-20 rounded-full border-2 border-purple-800 text-purple-900 flex flex-col items-center justify-center p-1 text-[7px] font-bold leading-tight uppercase">
@@ -2086,7 +2095,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                         <div class="${f.estado === 'PAGADO' ? 'sello-pagado' : 'sello-pendiente'} font-bold px-3 py-1 text-xs rounded mb-1 uppercase tracking-wider">
                             ${esc(estadoTexto(f))}
                         </div>
-                        <p class="text-[10px] font-semibold">${f.fecha_pago || f.vencimiento}</p>
+                        <p class="text-[10px] font-semibold">${esc(f.fecha_pago || f.vencimiento)}</p>
                     </div>
                 </div>
             `;
@@ -2094,7 +2103,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             document.getElementById('modal-comprobante-cliente').classList.remove('hidden');
         }
 
-        // 4. REGISTRAR USUARIO
         async function guardarNuevoUsuario(e) {
             e.preventDefault();
             const nuevo = {
@@ -2124,7 +2132,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // 5. EMITIR FACTURA
         async function guardarFactura(e) {
             e.preventDefault();
             const idUsuario = parseInt(document.getElementById('select-usuario').value);
@@ -2132,7 +2139,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
 
             if (!userObj) return alert('Seleccione un usuario válido');
 
-            // Evita emitir como PAGADA una factura que todavía no se cobró
             if (document.getElementById('form-estado-pago').value === 'PAGADO' &&
                 !confirm('Esta factura se va a emitir como PAGADA con fecha de pago ' + document.getElementById('form-fecha-pago').value + '.\n\nSi todavía no se cobró, cancela y elige PENDIENTE (después puedes registrar el pago).\n\n¿Emitir como PAGADA?')) {
                 return;
@@ -2144,8 +2150,8 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const consumo = Math.max(0, act - ant);
 
             let montoAgua = tarifaAgua(consumo);
-
             const deuda = parseInt(document.getElementById('form-deuda-anterior').value) || 0;
+            const comentario = document.getElementById('form-comentario').value.trim();
 
             const nuevaFactura = {
                 numFactura: document.getElementById('doc-num-factura').innerText || "1",
@@ -2164,6 +2170,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                 montoOtros: otros,
                 deudaAnterior: deuda,
                 montoTotal: montoAgua + otros + deuda,
+                comentario: comentario,
                 estado: document.getElementById('form-estado-pago').value
             };
 
@@ -2187,7 +2194,7 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                         ? `Factura N° ${creada.num_factura} emitida y registrada exitosamente.`
                         : 'Factura emitida y registrada exitosamente.') +
                         (creada.credito_aplicado > 0 ? `\n\nSe descontaron ${Number(creada.credito_aplicado).toLocaleString()} Gs. de saldo a favor del usuario.${creada.estado === 'PAGADO' ? ' La factura quedó PAGADA.' : ''}` : ''));
-                    // La próxima factura empieza otra vez como PENDIENTE
+                    document.getElementById('form-comentario').value = '';
                     document.getElementById('form-estado-pago').value = 'PENDIENTE';
                     alCambiarEstado();
                     cargarUsuariosDesdeBD();
@@ -2201,7 +2208,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // 6. REGISTRAR GASTO
         async function guardarGasto(e) {
             e.preventDefault();
             const nuevoGasto = {
@@ -2222,7 +2228,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                 if (res.ok) {
                     alert(`Gasto registrado con éxito.\n\nCuenta en el reporte de ${textoMes(nuevoGasto.fecha)}.`);
                     document.getElementById('form-gasto').reset();
-                    // Se conserva la fecha usada: al cargar varios gastos del mismo mes no hay que volver a elegirla
                     document.getElementById('gasto-fecha').value = nuevoGasto.fecha;
                     actualizarHintGasto();
                     cargarGastosDesdeBD();
@@ -2235,7 +2240,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // 7. ELIMINAR USUARIO
         async function eliminarUsuario(id) {
             if (confirm('¿Está seguro de eliminar este usuario?\n\nSus facturas y pagos ya registrados NO se borran: se conservan y siguen contando en los reportes.')) {
                 try {
@@ -2253,7 +2257,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // AUXILIARES
         function cambiarPestana(pestana) {
             const vistas = ['cliente', 'lecturas', 'usuarios', 'gastos', 'reportes'];
             vistas.forEach(v => {
@@ -2284,26 +2287,22 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const diasPlazo = parseInt(document.getElementById('form-dias-plazo').value) || 13;
             const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(emisionVal || '');
             if (m) {
-                // Se calcula en UTC para que la zona horaria nunca corra la fecha un día
                 const f = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + diasPlazo));
                 document.getElementById('form-vencimiento').value = f.toISOString().split('T')[0];
             }
             actualizarFechasVistaPrevia();
         }
 
-        // "2026-01-15" -> "Enero 2026"
         function textoMes(iso) {
-            const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(iso || '');
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
             return m ? `${NOMBRES_MES[parseInt(m[2], 10) - 1]} ${m[1]}` : '';
         }
 
-        // "2026-01-15" -> "1/26 - Enero"
         function cicloDesdeFecha(iso) {
-            const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(iso || '');
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
             return m ? `${parseInt(m[2], 10)}/${m[1].slice(2)} - ${NOMBRES_MES[parseInt(m[2], 10) - 1]}` : '';
         }
 
-        // Al cambiar la fecha de emisión: se actualiza el ciclo (editable), el vencimiento y la fecha de pago
         function alCambiarEmision() {
             const emision = document.getElementById('form-emision').value;
             const ciclo = cicloDesdeFecha(emision);
@@ -2316,7 +2315,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             calcularConsumo();
         }
 
-        // Al cambiar el estado: PAGADO pide la fecha de pago
         function alCambiarEstado() {
             const pagado = document.getElementById('form-estado-pago').value === 'PAGADO';
             const campo = document.getElementById('form-fecha-pago');
@@ -2345,7 +2343,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             document.getElementById('gasto-mes-hint').textContent = v ? `Este gasto contará en el reporte de ${textoMes(v)}.` : 'Elige la fecha del gasto.';
         }
 
-        // La vista previa del comprobante muestra lo mismo que tiene el formulario
         function actualizarFechasVistaPrevia() {
             const fmt = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : '-'; };
             const ciclo = (document.getElementById('form-ciclo').value || '').split(' - ')[0].trim();
@@ -2374,6 +2371,16 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             document.getElementById('doc-monto-otros').innerText = otros.toLocaleString();
             document.getElementById('doc-monto-deuda').innerText = deuda.toLocaleString();
             document.getElementById('doc-monto-total').innerText = (montoAgua + otros + deuda).toLocaleString();
+
+            const comentario = (document.getElementById('form-comentario') || {}).value || '';
+            const bloqueCom = document.getElementById('doc-bloque-comentario');
+            if (comentario.trim()) {
+                bloqueCom.classList.remove('hidden');
+                document.getElementById('doc-comentario').textContent = comentario.trim();
+            } else {
+                bloqueCom.classList.add('hidden');
+                document.getElementById('doc-comentario').textContent = '';
+            }
 
             const estado = document.getElementById('form-estado-pago').value;
             const sello = document.getElementById('doc-sello-estado');
@@ -2406,7 +2413,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             `).join('');
         }
 
-        // ----- Adelanto (saldo a favor) de un usuario -----
         let usuarioAdelantoId = null;
 
         function abrirModalAdelanto(id) {
@@ -2466,7 +2472,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // ----- Editar usuario -----
         let usuarioEditandoId = null;
 
         function abrirModalEditarUsuario(id) {
@@ -2530,9 +2535,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             }
         }
 
-        // Quita tildes y mayúsculas para que "Jose" encuentre "José"
-        // Búsqueda tolerante: sin tildes ni mayúsculas, con varias palabras (todas deben aparecer)
-        // y sin puntos de miles en los números ("20.000" encuentra 20000)
         function normalizarBusqueda(t) {
             return normalizarTexto(t).replace(/(\d)[.,](?=\d{3}(\D|$))/g, '$1');
         }
@@ -2585,7 +2587,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
         function renderGastos() {
             const tbody = document.getElementById('tabla-gastos-body');
 
-            // Filtros de año y mes (el de año se arma con los años que tienen gastos)
             const selAnio = document.getElementById('gastos-filtro-anio');
             const anioPrevio = selAnio.value;
             const anios = new Set();
@@ -2637,7 +2638,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
 
         const NOMBRES_MES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
-        // Llena el selector de años con los años que tienen datos (y el año actual)
         function llenarAnios() {
             const sel = document.getElementById('rep-anio');
             const previo = sel.value;
@@ -2656,12 +2656,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             generarReporte();
         }
 
-        // ----- Reparto de cada pago entre los ciclos (meses de consumo) que está cubriendo -----
-        // Una factura trae su propio cargo más la deuda de facturas anteriores (trasladadas).
-        // Cada pago cubre primero lo más viejo. Así, una factura de enero cobrada en febrero
-        // cuenta como dinero de febrero (cuándo entró) pero figura como del ciclo de enero.
-        // El saldo a favor (adelantos) cuenta en el mes en que se cobró; mientras no se descuente
-        // de una factura figura como "Adelantos", y cuando se descuenta pasa al ciclo que pagó.
         function calcularAsignaciones() {
             const num = v => Number(v) || 0;
             const ETIQUETA_SIN_DETALLE = 'Deuda de ciclos anteriores';
@@ -2678,11 +2672,9 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             const cicloDe = f => String(f.ciclo || 'Sin ciclo').trim();
             const propio = f => Math.max(0, num(f.monto_total) - num(f.deuda_anterior));
 
-            // Un pago que viene de un saldo a favor cuenta en la fecha en que se cobró ese dinero
             const anticipoPorId = new Map(anticipos.map(a => [Number(a.id), a]));
             const fechaCobro = p => (p.anticipo_id && anticipoPorId.has(Number(p.anticipo_id))) ? anticipoPorId.get(Number(p.anticipo_id)).fecha : p.fecha;
 
-            // Lo que queda por cobrar de una lista de partidas, aplicando "pagado" desde la más vieja
             const descontar = (lista, pagado) => {
                 let resto = pagado;
                 const salida = [];
@@ -2698,12 +2690,11 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             function partidas(f) {
                 const id = Number(f.id);
                 if (memo.has(id)) return memo.get(id);
-                memo.set(id, []); // corta cualquier vuelta rara en los datos
+                memo.set(id, []);
                 let lista = [];
                 (hijos.get(id) || []).slice().sort(porEmision).forEach(h => {
                     lista = lista.concat(descontar(partidas(h), num(h.monto_pagado)));
                 });
-                // Si lo arrastrado no coincide con la deuda anterior guardada, se ajusta la diferencia
                 const deuda = num(f.deuda_anterior);
                 const arrastrado = lista.reduce((acc, p) => acc + p.monto, 0);
                 if (arrastrado < deuda) {
@@ -2764,14 +2755,13 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                         resto -= toma;
                         if (lista[i].monto <= 0) i++;
                     }
-                    if (resto > 0) { // sobrante (datos inconsistentes): va al ciclo de la propia factura
+                    if (resto > 0) {
                         asignaciones.push({ pago: p, anticipo: null, factura: f, ciclo: cicloDe(f), monto: resto, origen: f, fecha, deAdelanto });
                         ficha(cicloDe(f), f.emision).cobrado += resto;
                     }
                 });
             });
 
-            // Saldo a favor que todavía no se descontó de ninguna factura
             anticipos.forEach(a => {
                 const libre = num(a.monto) - num(a.aplicado);
                 if (libre > 0) {
@@ -2798,8 +2788,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                     .map(c => ({ ciclo: c, monto: m[c] }));
             };
 
-            // Dinero que entró: los pagos en efectivo más los adelantos, cada uno en su fecha de cobro
-            // (los pagos que salen de un saldo a favor no se cuentan otra vez: ese dinero ya entró antes)
             const cobros = pagos.filter(p => !p.anticipo_id).map(p => ({ fecha: p.fecha, monto: num(p.monto) }))
                 .concat(anticipos.map(a => ({ fecha: a.fecha, monto: num(a.monto) })));
             const totalIngresos = cobros.filter(c => enPeriodo(c.fecha)).reduce((acc, c) => acc + c.monto, 0);
@@ -2810,13 +2798,11 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             document.getElementById('rep-total-egresos').innerText = `${totalEgresos.toLocaleString()} Gs.`;
             document.getElementById('rep-balance-neto').innerText = `${balanceNeto.toLocaleString()} Gs.`;
 
-            // De qué ciclo es el dinero recaudado en el período
             const delPeriodo = asignaciones.filter(a => enPeriodo(a.fecha));
             document.getElementById('rep-ingresos-ciclos').innerHTML = porCiclo(delPeriodo).map(x =>
                 `<span class="px-2 py-0.5 rounded bg-green-50 text-green-700 border border-green-200 text-[11px]">${esc(x.ciclo)}: ${x.monto.toLocaleString()}</span>`
             ).join('') || '<span class="text-[11px] text-slate-400">Sin cobros en este período</span>';
 
-            // Resumen mes a mes del año elegido
             const meses = {};
             cobros.filter(c => enAnio(c.fecha)).forEach(c => {
                 const k = String(c.fecha).slice(0, 7);
@@ -2844,7 +2830,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
             document.getElementById('rep-tabla-meses').innerHTML = filas.join('') ||
                 '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">Sin datos para este período</td></tr>';
 
-            // Recaudación por ciclo (ciclos emitidos en el año elegido)
             const listaCiclos = [...ciclos.values()]
                 .filter(c => (anio === 'todos' || c.orden.slice(0, 4) === anio || c.orden === '0000' || c.orden === '9999') && (c.facturado > 0 || c.cobrado > 0))
                 .sort((x, y) => x.orden.localeCompare(y.orden) || x.ciclo.localeCompare(y.ciclo));
@@ -2860,7 +2845,6 @@ Dejará de poder entrar y se cerrarán sus sesiones abiertas.`)) return;
                 </tr>`;
             }).join('') || '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">Sin ciclos para este año</td></tr>';
 
-            // Detalle de cobros del período
             const idDe = a => (a.pago ? Number(a.pago.id) : 1e9 + Number(a.anticipo.id));
             const nombreDe = a => a.factura ? a.factura.nombre
                 : ((usuarios.find(u => Number(u.id) === Number(a.anticipo.usuario_id)) || {}).nombre || '-');
