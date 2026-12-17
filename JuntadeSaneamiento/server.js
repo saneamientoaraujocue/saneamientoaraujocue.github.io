@@ -444,7 +444,6 @@ app.put('/api/usuarios/:id', ...adminOnly, async (req, res) => {
         }
         const previo = actual.rows[0];
 
-        // La C.I. y el medidor no pueden repetirse con otro usuario (solo se controla si se cambian)
         if (normalizar(ci) !== normalizar(previo.ci)) {
             const dup = await client.query(
                 "SELECT nombre FROM usuarios WHERE id <> $1 AND REPLACE(LOWER(ci), ' ', '') = $2 LIMIT 1",
@@ -471,7 +470,6 @@ app.put('/api/usuarios/:id', ...adminOnly, async (req, res) => {
             [nombre, ci, direccion, medidor, lectura, id]
         );
 
-        // Las facturas guardan una copia de estos datos: se corrigen también para que el cliente las encuentre
         let facturasActualizadas = 0;
         if (actualizarFacturas) {
             const r = await client.query(
@@ -537,7 +535,6 @@ app.get('/api/facturas/buscar', async (req, res) => {
     }
 });
 
-// Todas las facturas del usuario al que pertenece la búsqueda (C.I., medidor o N° de factura)
 app.get('/api/facturas/historial', async (req, res) => {
     const q = (req.query.q || '').replace(/[\s-]/g, '').toLowerCase();
     if (!q) {
@@ -571,8 +568,6 @@ app.get('/api/facturas/historial', async (req, res) => {
     }
 });
 
-// Siguiente número de factura: el mayor número existente + 1 (la primera factura es la 1).
-// Solo cuentan los valores que son un número entero; cualquier otro texto se ignora.
 async function siguienteNumeroFactura(client) {
     const r = await client.query('SELECT num_factura FROM facturas');
     let mayor = 0;
@@ -586,9 +581,7 @@ async function siguienteNumeroFactura(client) {
 
 app.post('/api/facturas', ...adminOnly, async (req, res) => {
     const f = req.body;
-    
-    // Mapeo flexible de variables (soporta camelCase del HTML y snake_case)
-    // El número de factura lo asigna el servidor (correlativo, desde 1); el que mande la página se ignora
+
     const usuario_id = f.usuarioId || f.usuario_id;
     const nombre = f.nombre;
     const ci = f.ci;
@@ -603,15 +596,13 @@ app.post('/api/facturas', ...adminOnly, async (req, res) => {
     const monto_agua = f.montoAgua !== undefined ? f.montoAgua : f.monto_agua;
     const monto_otros = f.montoOtros !== undefined ? f.montoOtros : (f.monto_otros || 0);
     const comentario = typeof f.comentario === 'string' ? f.comentario.trim().slice(0, 500) : '';
-    const estado = f.estado || 'PENDIENTE';
-    // Si ya se emite como PAGADO, se registra la fecha de pago (la enviada o la de emisión)
-    const fecha_pago = estado === 'PAGADO' ? (f.fechaPago || f.fecha_pago || emision || hoyParaguay()) : null;
+    const estadoSolicitado = ['PENDIENTE', 'PAGADO', 'EXONERADO'].includes(f.estado) ? f.estado : 'PENDIENTE';
+    const fecha_pago = estadoSolicitado === 'PAGADO' ? (f.fechaPago || f.fecha_pago || emision || hoyParaguay()) : null;
 
-    // Las fechas deben venir como AAAA-MM-DD: de ellas depende en qué mes cuentan los reportes
     if (!fechaValida(emision)) {
         return res.status(400).json({ error: 'La fecha de emisión debe tener el formato AAAA-MM-DD' });
     }
-    if (estado === 'PAGADO' && !fechaValida(fecha_pago)) {
+    if (estadoSolicitado === 'PAGADO' && !fechaValida(fecha_pago)) {
         return res.status(400).json({ error: 'La fecha de pago debe tener el formato AAAA-MM-DD' });
     }
 
@@ -622,17 +613,14 @@ app.post('/api/facturas', ...adminOnly, async (req, res) => {
         client = await pool.connect();
         await client.query('BEGIN');
 
-        // Si la página no mandó la lectura anterior, se toma la que tiene el usuario
         if ((lectura_anterior === undefined || lectura_anterior === null || lectura_anterior === '') && tieneUsuario) {
             const lu = await client.query('SELECT lectura_anterior FROM usuarios WHERE id = $1', [usuario_id]);
             if (lu.rows.length > 0) lectura_anterior = lu.rows[0].lectura_anterior;
         }
 
-        // Número correlativo: el bloqueo evita que dos emisiones al mismo tiempo reciban el mismo número
         await client.query('SELECT pg_advisory_xact_lock(4207)');
         const num_factura = await siguienteNumeroFactura(client);
 
-        // Deuda anterior automática: suma de las facturas de este usuario que siguen PENDIENTES
         let deuda_anterior = 0;
         if (tieneUsuario) {
             const deuda = await client.query(
@@ -642,36 +630,33 @@ app.post('/api/facturas', ...adminOnly, async (req, res) => {
             deuda_anterior = Number(deuda.rows[0].deuda) || 0;
         }
 
-        // El total lo calcula el servidor: agua + otros conceptos + deuda anterior
         const monto_total = (Number(monto_agua) || 0) + (Number(monto_otros) || 0) + deuda_anterior;
+        const monto_pagado_inicial = estadoSolicitado === 'PAGADO' ? monto_total : 0;
 
         const result = await client.query(`
             INSERT INTO facturas 
             (num_factura, usuario_id, nombre, ci, direccion, medidor, ciclo, emision, vencimiento, lectura_anterior, lectura_actual, consumo_litros, monto_agua, monto_otros, monto_total, estado, fecha_pago, deuda_anterior, monto_pagado, comentario)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
             RETURNING *
-        `, [num_factura, usuario_id, nombre, ci, direccion, medidor, ciclo, emision, vencimiento, lectura_anterior, lectura_actual, consumo_litros, monto_agua, monto_otros, monto_total, estado, fecha_pago, deuda_anterior, estado === 'PAGADO' ? monto_total : 0, comentario]);
+        `, [num_factura, usuario_id, nombre, ci, direccion, medidor, ciclo, emision, vencimiento, lectura_anterior, lectura_actual, consumo_litros, monto_agua, monto_otros, monto_total, estadoSolicitado, fecha_pago, deuda_anterior, monto_pagado_inicial, comentario]);
 
         let nueva = result.rows[0];
 
-        // Si la factura sale ya PAGADA, queda registrado el pago completo
-        if (estado === 'PAGADO' && monto_total > 0) {
+        if (estadoSolicitado === 'PAGADO' && monto_total > 0) {
             await client.query('INSERT INTO pagos (factura_id, monto, fecha) VALUES ($1, $2, $3)', [nueva.id, monto_total, fecha_pago]);
         }
 
         if (tieneUsuario) {
-            // Las facturas pendientes anteriores pasan a TRASLADADA: su deuda ya está dentro de la nueva
             await client.query(
                 "UPDATE facturas SET estado = 'TRASLADADA', trasladada_a = $1 WHERE usuario_id = $2 AND estado = 'PENDIENTE' AND id <> $1",
                 [nueva.id, usuario_id]
             );
-            // Actualizar la última lectura del usuario
             await client.query('UPDATE usuarios SET lectura_anterior = $1 WHERE id = $2', [lectura_actual, usuario_id]);
         }
 
-        // Saldo a favor: lo que el usuario pagó de más antes se descuenta solo de esta factura (lo más antiguo primero)
+        // Saldo a favor: solo aplica cuando la factura queda PENDIENTE
         let creditoAplicado = 0;
-        if (tieneUsuario && estado !== 'PAGADO' && monto_total > 0) {
+        if (tieneUsuario && estadoSolicitado === 'PENDIENTE' && monto_total > 0) {
             const disponibles = await client.query(
                 'SELECT id, monto, aplicado FROM anticipos WHERE usuario_id = $1 AND monto - aplicado > 0 ORDER BY fecha, id FOR UPDATE',
                 [usuario_id]
@@ -736,11 +721,9 @@ async function registrarPago(facturaId, monto, fecha, nota, opciones = {}) {
         const pagado = Number(f.monto_pagado) || 0;
         const saldo = total - pagado;
 
-        // monto === null significa "pagar el saldo completo"
         let importe = monto === null ? saldo : monto;
 
         if (saldo <= 0) {
-            // Factura sin saldo (total en cero): solo se cierra, sin registrar dinero
             const cerrada = await client.query(
                 "UPDATE facturas SET estado = 'PAGADO', fecha_pago = $1 WHERE id = $2 RETURNING *",
                 [fecha, facturaId]
@@ -753,7 +736,6 @@ async function registrarPago(facturaId, monto, fecha, nota, opciones = {}) {
             return { status: 400, error: 'El monto debe ser mayor a cero' };
         }
 
-        // Si paga de más y no confirmó crear saldo a favor, se avisa antes de guardar
         const excedente = Math.max(0, importe - saldo);
         if (excedente > 0 && !opciones.permitirExcedente) {
             await client.query('ROLLBACK');
@@ -823,7 +805,6 @@ app.post('/api/facturas/:id/pagos', ...adminOnly, async (req, res) => {
     }
 });
 
-// Marcar una factura como pagada: registra el pago del saldo completo
 app.put('/api/facturas/:id/pagar', ...adminOnly, async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) {
@@ -844,7 +825,6 @@ app.put('/api/facturas/:id/pagar', ...adminOnly, async (req, res) => {
     }
 });
 
-// Lista de todos los pagos (la usan los reportes)
 app.get('/api/pagos', ...adminOnly, async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM pagos ORDER BY fecha DESC, id DESC');
@@ -854,7 +834,6 @@ app.get('/api/pagos', ...adminOnly, async (req, res) => {
     }
 });
 
-// Anular un pago registrado por error
 app.delete('/api/pagos/:id', ...adminOnly, async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) {
@@ -879,19 +858,16 @@ app.delete('/api/pagos/:id', ...adminOnly, async (req, res) => {
         );
         const f = fr.rows[0];
 
-        // Si la deuda ya se trasladó a otra factura, anular este pago descuadraría los saldos
         if (!f || f.estado === 'TRASLADADA') {
             await client.query('ROLLBACK');
             return res.status(409).json({ error: 'La deuda de esta factura ya fue trasladada a una factura posterior; este pago no se puede anular' });
         }
 
-        // Si de este pago salió un saldo a favor que ya se descontó de otras facturas, primero hay que deshacer esas aplicaciones
         const excedentes = await client.query('SELECT aplicado FROM anticipos WHERE pago_id = $1', [id]);
         if (excedentes.rows.some(x => Number(x.aplicado) > 0)) {
             await client.query('ROLLBACK');
             return res.status(409).json({ error: 'El excedente de este pago ya se descontó de otras facturas; anula primero esas aplicaciones' });
         }
-        // Si este "pago" era saldo a favor aplicado, el monto vuelve a quedar a favor del usuario
         if (pago.anticipo_id) {
             await client.query('UPDATE anticipos SET aplicado = GREATEST(0, aplicado - $1) WHERE id = $2', [pago.monto, pago.anticipo_id]);
         }
@@ -917,7 +893,7 @@ app.delete('/api/pagos/:id', ...adminOnly, async (req, res) => {
 });
 
 // ------------------------------------------
-// SALDO A FAVOR (adelantos): dinero que el usuario pagó de más o por adelantado
+// SALDO A FAVOR (adelantos)
 // ------------------------------------------
 app.get('/api/anticipos', ...adminOnly, async (req, res) => {
     try {
@@ -928,7 +904,6 @@ app.get('/api/anticipos', ...adminOnly, async (req, res) => {
     }
 });
 
-// Registrar un adelanto de un usuario que no tiene facturas pendientes
 app.post('/api/usuarios/:id/anticipos', ...adminOnly, async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) {
@@ -973,7 +948,6 @@ app.post('/api/usuarios/:id/anticipos', ...adminOnly, async (req, res) => {
     }
 });
 
-// Eliminar un adelanto cargado por error (solo si no salió de un pago y todavía no se descontó)
 app.delete('/api/anticipos/:id', ...adminOnly, async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) {
@@ -999,7 +973,7 @@ app.delete('/api/anticipos/:id', ...adminOnly, async (req, res) => {
 });
 
 // ------------------------------------------
-// MODIFICAR / ELIMINAR facturas individualmente (incluidas las PAGADO, monto/precio y comentario)
+// MODIFICAR / ELIMINAR facturas individualmente (incluidas PAGADO y EXONERADO)
 // ------------------------------------------
 app.put('/api/facturas/:id', ...adminOnly, async (req, res) => {
     const id = parseInt(req.params.id, 10);
@@ -1012,7 +986,7 @@ app.put('/api/facturas/:id', ...adminOnly, async (req, res) => {
     const montoAgua = Number(b.montoAgua);
     const montoOtros = b.montoOtros === undefined || b.montoOtros === null || b.montoOtros === '' ? 0 : Number(b.montoOtros);
     const comentario = typeof b.comentario === 'string' ? b.comentario.trim().slice(0, 500) : undefined;
-    const estadoSolicitado = b.estado === 'PAGADO' || b.estado === 'PENDIENTE' ? b.estado : null;
+    const estadoSolicitado = ['PAGADO', 'PENDIENTE', 'EXONERADO'].includes(b.estado) ? b.estado : null;
 
     if (!ciclo || ciclo.length > 60) {
         return res.status(400).json({ error: 'Escribe el ciclo (hasta 60 caracteres)' });
@@ -1059,6 +1033,19 @@ app.put('/api/facturas/:id', ...adminOnly, async (req, res) => {
 
         if (f.estado === 'TRASLADADA') {
             nuevoEstado = 'TRASLADADA';
+        } else if (estadoSolicitado === 'EXONERADO') {
+            const pagosActuales = await client.query('SELECT id, monto, anticipo_id FROM pagos WHERE factura_id = $1 ORDER BY id ASC', [id]);
+            for (const p of pagosActuales.rows) {
+                if (p.anticipo_id) {
+                    await client.query('UPDATE anticipos SET aplicado = GREATEST(0, aplicado - $1) WHERE id = $2', [p.monto, p.anticipo_id]);
+                }
+            }
+            if (pagosActuales.rows.length > 0) {
+                await client.query('DELETE FROM pagos WHERE factura_id = $1', [id]);
+            }
+            pagado = 0;
+            nuevoEstado = 'EXONERADO';
+            nuevaFechaPago = null;
         } else if (estadoSolicitado === 'PAGADO') {
             const pagosActuales = await client.query('SELECT id, monto, anticipo_id FROM pagos WHERE factura_id = $1 ORDER BY id ASC', [id]);
             if (pagosActuales.rows.length === 1 && !pagosActuales.rows[0].anticipo_id) {
@@ -1139,7 +1126,6 @@ app.delete('/api/facturas/:id', ...adminOnly, async (req, res) => {
             return res.status(404).json({ error: 'Factura no encontrada' });
         }
 
-        // Solo se borran los pagos vinculados a ESTA factura
         const pr = await client.query('SELECT * FROM pagos WHERE factura_id = $1', [id]);
         let pagosEliminados = 0;
         let creditoDevuelto = 0;
@@ -1153,10 +1139,7 @@ app.delete('/api/facturas/:id', ...adminOnly, async (req, res) => {
         }
         await client.query('DELETE FROM pagos WHERE factura_id = $1', [id]);
 
-        // Si alguna factura posterior arrastraba deuda desde esta, se limpia la referencia sin borrarla
         await client.query('UPDATE facturas SET trasladada_a = NULL WHERE trasladada_a = $1', [id]);
-
-        // Eliminar únicamente esta factura
         await client.query('DELETE FROM facturas WHERE id = $1', [id]);
 
         await client.query('COMMIT');
@@ -1174,7 +1157,7 @@ app.delete('/api/facturas/:id', ...adminOnly, async (req, res) => {
 });
 
 // ------------------------------------------
-// APARIENCIA del sistema (color del encabezado y del fondo): la ven todos, solo el administrador la cambia
+// APARIENCIA del sistema
 // ------------------------------------------
 function esColorHex(c) {
     return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
@@ -1192,7 +1175,6 @@ app.get('/api/configuracion/apariencia', async (req, res) => {
             colorFondo: esColorHex(v.colorFondo) ? v.colorFondo.toLowerCase() : null
         });
     } catch (err) {
-        // Si todavía no se creó la tabla de configuración, la página usa los colores originales
         if (err.code === '42P01') {
             return res.json({ colorEncabezado: null, colorFondo: null, sinTabla: true });
         }
@@ -1203,7 +1185,6 @@ app.get('/api/configuracion/apariencia', async (req, res) => {
 app.put('/api/configuracion/apariencia', ...adminOnly, async (req, res) => {
     const b = req.body || {};
     try {
-        // Volver a los colores originales
         if (b.restablecer === true) {
             await pool.query("DELETE FROM configuracion WHERE clave = 'apariencia'");
             return res.json({ colorEncabezado: null, colorFondo: null });

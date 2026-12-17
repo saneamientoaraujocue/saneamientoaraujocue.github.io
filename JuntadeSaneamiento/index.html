@@ -103,6 +103,12 @@
             color: #dc2626;
             transform: rotate(-5deg);
         }
+
+        .sello-exonerado {
+            border: 3px double #7e22ce;
+            color: #7e22ce;
+            transform: rotate(-5deg);
+        }
     </style>
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col justify-between font-sans">
@@ -236,9 +242,20 @@
                             </div>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Otros Conceptos / Recargos (Gs.)</label>
-                            <input type="number" id="form-otros" value="0" oninput="calcularConsumo()" class="w-full p-2 border rounded text-sm">
+                        <!-- OTROS GASTOS / NUEVAS CONEXIONES -->
+                        <div class="bg-slate-50 p-3 rounded border border-slate-200 space-y-2">
+                            <label class="block text-xs font-semibold text-slate-700 uppercase">Otros Conceptos / Nuevas Conexiones</label>
+                            <select id="form-concepto-otros" onchange="calcularConsumo()" class="w-full p-2 border rounded text-sm bg-white">
+                                <option value="">-- Sin concepto adicional --</option>
+                                <option value="Derecho de conexión">Derecho de conexión</option>
+                                <option value="Trabajos realizados en el pozo">Trabajos realizados en el pozo</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                            <input type="text" id="form-detalle-otros" oninput="calcularConsumo()" placeholder="Detalle del concepto / conexión (opcional)..." class="w-full p-2 border rounded text-sm bg-white">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Monto Otros / Conexión (Gs.)</label>
+                                <input type="number" id="form-otros" value="0" min="0" oninput="calcularConsumo()" class="w-full p-2 border rounded text-sm bg-white">
+                            </div>
                         </div>
 
                         <div>
@@ -258,6 +275,7 @@
                             <select id="form-estado-pago" onchange="alCambiarEstado()" class="w-full p-2 border rounded text-sm font-semibold">
                                 <option value="PENDIENTE" class="text-red-600">PENDIENTE</option>
                                 <option value="PAGADO" class="text-green-600">PAGADO</option>
+                                <option value="EXONERADO" class="text-purple-700">EXONERADO</option>
                             </select>
                         </div>
 
@@ -346,7 +364,7 @@
                                     <td id="doc-monto-deuda" class="border border-slate-300 p-1 text-right">0</td>
                                 </tr>
                                 <tr>
-                                    <td class="border border-slate-300 p-1">Otros: (Recargos)</td>
+                                    <td id="doc-concepto-otros" class="border border-slate-300 p-1">Otros: (Recargos)</td>
                                     <td id="doc-monto-otros" class="border border-slate-300 p-1 text-right">0</td>
                                 </tr>
                                 <tr class="font-bold text-sm bg-slate-50">
@@ -389,6 +407,7 @@
                         <select id="filtro-facturas" onchange="renderFacturasEmitidas()" class="p-2 border rounded bg-slate-50 text-xs">
                             <option value="PENDIENTE">Pendientes de cobro</option>
                             <option value="PAGADO">Pagadas</option>
+                            <option value="EXONERADO">Exoneradas</option>
                             <option value="TRASLADADA">Deuda trasladada</option>
                             <option value="TODAS">Todas</option>
                         </select>
@@ -919,6 +938,7 @@
                     <select id="ef-estado" onchange="calcularEdicionFactura()" class="w-full p-2 border rounded text-sm font-semibold">
                         <option value="PENDIENTE">PENDIENTE</option>
                         <option value="PAGADO">PAGADO</option>
+                        <option value="EXONERADO">EXONERADO</option>
                     </select>
                 </div>
                 <div>
@@ -1028,7 +1048,7 @@
             restaurarSesion();
         };
 
-        async function cargarUsuariosDesdeBD() {
+       async function cargarUsuariosDesdeBD() {
             try {
                 const res = await api(`/usuarios`);
                 if (res.ok) {
@@ -1040,23 +1060,26 @@
                 console.error("Error al conectar con la API de usuarios:", error);
             }
         }
-
-       function esc(t) {
-    return String(t ?? '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    }[c]));
-}
+      function esc(t) {
+            return String(t ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[c]));
+        }
 
         function pagadoDe(f) { return Number(f.monto_pagado) || 0; }
-        function saldoDe(f) { return Math.max(0, (Number(f.monto_total ?? f.montoTotal) || 0) - pagadoDe(f)); }
+        function saldoDe(f) {
+            if (f.estado === 'EXONERADO') return 0;
+            return Math.max(0, (Number(f.monto_total ?? f.montoTotal) || 0) - pagadoDe(f));
+        }
         function esParcial(f) { return f.estado === 'PENDIENTE' && pagadoDe(f) > 0; }
 
         function estadoClase(f) {
             if (f.estado === 'PAGADO') return 'bg-green-100 text-green-700';
+            if (f.estado === 'EXONERADO') return 'bg-purple-100 text-purple-700';
             if (f.estado === 'TRASLADADA') return 'bg-slate-200 text-slate-600';
             if (esParcial(f)) return 'bg-amber-100 text-amber-700';
             return 'bg-red-100 text-red-700';
@@ -1064,9 +1087,18 @@
 
         function estadoTexto(f) { return esParcial(f) ? 'PARCIAL' : f.estado; }
 
+        function selloClasePorEstado(estado) {
+            if (estado === 'PAGADO') return 'sello-pagado font-bold px-3 py-1 text-sm rounded mb-1 uppercase tracking-wider';
+            if (estado === 'EXONERADO') return 'sello-exonerado font-bold px-3 py-1 text-sm rounded mb-1 uppercase tracking-wider';
+            return 'sello-pendiente font-bold px-3 py-1 text-sm rounded mb-1 uppercase tracking-wider';
+        }
+
         function resumenMontos(f) {
             const total = Number(f.monto_total ?? f.montoTotal) || 0;
             const pagado = pagadoDe(f);
+            if (f.estado === 'EXONERADO') {
+                return `Exonerada (Total: ${total.toLocaleString()} Gs.)`;
+            }
             if (f.estado === 'PENDIENTE') {
                 return pagado > 0
                     ? `Saldo a pagar: ${saldoDe(f).toLocaleString()} Gs. <span class="text-xs font-normal text-slate-500">(Total ${total.toLocaleString()} · Pagado ${pagado.toLocaleString()})</span>`
@@ -1094,6 +1126,23 @@
         function hoyLocal() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function construirConceptoOtros() {
+            const sel = (document.getElementById('form-concepto-otros') || {}).value || '';
+            const det = ((document.getElementById('form-detalle-otros') || {}).value || '').trim();
+            if (sel && det) return `${sel}: ${det}`;
+            if (sel) return sel;
+            if (det) return det;
+            return 'Otros: (Recargos)';
+        }
+
+        function construirComentarioFinal() {
+            const sel = (document.getElementById('form-concepto-otros') || {}).value || '';
+            const det = ((document.getElementById('form-detalle-otros') || {}).value || '').trim();
+            const com = ((document.getElementById('form-comentario') || {}).value || '').trim();
+            const concepto = [sel, det].filter(Boolean).join(' - ');
+            return [concepto ? `Concepto: ${concepto}` : '', com].filter(Boolean).join(' | ').slice(0, 500);
         }
 
         function renderFacturasEmitidas() {
@@ -1124,6 +1173,8 @@
                         (pagadoDe(f) > 0 ? `<div class="text-[10px] text-slate-500">Pagado: ${pagadoDe(f).toLocaleString()}</div>` : '');
                 } else if (f.estado === 'PAGADO') {
                     celdaSaldo = `<div class="font-semibold text-green-700">Saldado</div>`;
+                } else if (f.estado === 'EXONERADO') {
+                    celdaSaldo = `<div class="font-semibold text-purple-700">Exonerado</div>`;
                 } else if (pagadoDe(f) > 0) {
                     celdaSaldo = `<div class="text-[10px] text-slate-500">Pagado: ${pagadoDe(f).toLocaleString()}</div>`;
                 }
@@ -1165,7 +1216,7 @@
                     : 'No hay facturas en esta vista'}</td></tr>`;
         }
 
-        // ----- Modificar factura individual (incluidas pagadas, monto/precio y comentario) -----
+        // ----- Modificar factura individual (incluidas pagadas, exoneradas, monto/precio y comentario) -----
         let facturaEditandoId = null;
 
         function abrirModalEditarFactura(id) {
@@ -1187,7 +1238,7 @@
             document.getElementById('ef-lectura-actual').value = act;
             document.getElementById('ef-monto-agua').value = aguaActual;
             document.getElementById('ef-otros').value = Number(f.monto_otros) || 0;
-            document.getElementById('ef-estado').value = f.estado === 'PAGADO' ? 'PAGADO' : 'PENDIENTE';
+            document.getElementById('ef-estado').value = ['PAGADO', 'EXONERADO'].includes(f.estado) ? f.estado : 'PENDIENTE';
             document.getElementById('ef-comentario').value = f.comentario || '';
             document.getElementById('btn-guardar-edicion-factura').disabled = false;
             calcularEdicionFactura();
@@ -1223,7 +1274,8 @@
             const deuda = Number(f.deuda_anterior) || 0;
             const total = agua + otros + deuda;
             const estadoSel = document.getElementById('ef-estado').value;
-            const pagadoEstimado = estadoSel === 'PAGADO' ? total : Math.min(pagadoDe(f), total);
+            const pagadoEstimado = estadoSel === 'PAGADO' ? total : (estadoSel === 'EXONERADO' ? 0 : Math.min(pagadoDe(f), total));
+            const saldoEstimado = estadoSel === 'EXONERADO' ? 0 : Math.max(0, total - pagadoEstimado);
 
             document.getElementById('ef-calculo').innerHTML = `
                 <div class="flex justify-between"><span>Consumo</span><strong>${consumo.toLocaleString()} L</strong></div>
@@ -1231,7 +1283,7 @@
                 <div class="flex justify-between"><span>Otros conceptos</span><strong>${otros.toLocaleString()} Gs.</strong></div>
                 <div class="flex justify-between"><span>Deuda anterior</span><strong>${deuda.toLocaleString()} Gs.</strong></div>
                 <div class="flex justify-between border-t pt-1 text-sm"><span>Nuevo total</span><strong>${total.toLocaleString()} Gs.</strong></div>
-                <div class="flex justify-between"><span>Pagado / Saldo</span><strong>${pagadoEstimado.toLocaleString()} / ${Math.max(0, total - pagadoEstimado).toLocaleString()} Gs.</strong></div>`;
+                <div class="flex justify-between"><span>Pagado / Saldo</span><strong>${pagadoEstimado.toLocaleString()} / ${saldoEstimado.toLocaleString()} Gs.</strong></div>`;
             document.getElementById('ef-aviso').textContent =
                 act < ant ? `La lectura actual no puede ser menor que la anterior (${ant.toLocaleString()}).` : '';
         }
@@ -1760,7 +1812,7 @@
             const deuda = pendientes.reduce((acc, f) => acc + saldoDe(f), 0);
             document.getElementById('form-deuda-anterior').value = deuda;
             const credito = Number.isInteger(id) ? saldoFavorDe(id) : 0;
-            const pendiente = document.getElementById('form-estado-pago').value !== 'PAGADO';
+            const pendiente = document.getElementById('form-estado-pago').value === 'PENDIENTE';
             document.getElementById('form-credito-hint').textContent = (credito > 0 && pendiente)
                 ? `Tiene un saldo a favor de ${credito.toLocaleString()} Gs. que se descontará solo de esta factura al guardar.` : '';
             document.getElementById('form-deuda-detalle').innerText = pendientes.length
@@ -1997,6 +2049,10 @@
 
         function visualizarComprobanteModal(f) {
             const modalContenido = document.getElementById('contenido-comprobante-modal');
+            const selloClase = f.estado === 'PAGADO'
+                ? 'sello-pagado'
+                : (f.estado === 'EXONERADO' ? 'sello-exonerado' : 'sello-pendiente');
+
             modalContenido.innerHTML = `
                 <div class="flex justify-between items-start border-b pb-2">
                     <div>
@@ -2060,7 +2116,7 @@
                             <td class="border border-slate-300 p-1 text-right">${parseInt(f.deuda_anterior).toLocaleString()}</td>
                         </tr>` : ''}
                         <tr>
-                            <td class="border border-slate-300 p-1">Otros: (Deuda / Recargos)</td>
+                            <td class="border border-slate-300 p-1">Otros: (Deuda / Recargos / Conexión)</td>
                             <td class="border border-slate-300 p-1 text-right">${parseInt(f.monto_otros || f.montoOtros || 0).toLocaleString()}</td>
                         </tr>
                         <tr class="font-bold text-sm bg-slate-50">
@@ -2092,7 +2148,7 @@
                         </div>
                     </div>
                     <div class="text-center min-w-[120px]">
-                        <div class="${f.estado === 'PAGADO' ? 'sello-pagado' : 'sello-pendiente'} font-bold px-3 py-1 text-xs rounded mb-1 uppercase tracking-wider">
+                        <div class="${selloClase} font-bold px-3 py-1 text-xs rounded mb-1 uppercase tracking-wider">
                             ${esc(estadoTexto(f))}
                         </div>
                         <p class="text-[10px] font-semibold">${esc(f.fecha_pago || f.vencimiento)}</p>
@@ -2139,8 +2195,15 @@
 
             if (!userObj) return alert('Seleccione un usuario válido');
 
-            if (document.getElementById('form-estado-pago').value === 'PAGADO' &&
+            const estadoElegido = document.getElementById('form-estado-pago').value;
+
+            if (estadoElegido === 'PAGADO' &&
                 !confirm('Esta factura se va a emitir como PAGADA con fecha de pago ' + document.getElementById('form-fecha-pago').value + '.\n\nSi todavía no se cobró, cancela y elige PENDIENTE (después puedes registrar el pago).\n\n¿Emitir como PAGADA?')) {
+                return;
+            }
+
+            if (estadoElegido === 'EXONERADO' &&
+                !confirm('Esta factura se va a emitir como EXONERADA.\n\n¿Emitir como EXONERADA?')) {
                 return;
             }
 
@@ -2151,7 +2214,7 @@
 
             let montoAgua = tarifaAgua(consumo);
             const deuda = parseInt(document.getElementById('form-deuda-anterior').value) || 0;
-            const comentario = document.getElementById('form-comentario').value.trim();
+            const comentario = construirComentarioFinal();
 
             const nuevaFactura = {
                 numFactura: document.getElementById('doc-num-factura').innerText || "1",
@@ -2171,7 +2234,7 @@
                 deudaAnterior: deuda,
                 montoTotal: montoAgua + otros + deuda,
                 comentario: comentario,
-                estado: document.getElementById('form-estado-pago').value
+                estado: estadoElegido
             };
 
             if (!/^\d{4}-\d{2}-\d{2}$/.test(nuevaFactura.emision)) return alert('Elige la fecha de emisión.');
@@ -2194,6 +2257,9 @@
                         ? `Factura N° ${creada.num_factura} emitida y registrada exitosamente.`
                         : 'Factura emitida y registrada exitosamente.') +
                         (creada.credito_aplicado > 0 ? `\n\nSe descontaron ${Number(creada.credito_aplicado).toLocaleString()} Gs. de saldo a favor del usuario.${creada.estado === 'PAGADO' ? ' La factura quedó PAGADA.' : ''}` : ''));
+                    document.getElementById('form-concepto-otros').value = '';
+                    document.getElementById('form-detalle-otros').value = '';
+                    document.getElementById('form-otros').value = '0';
                     document.getElementById('form-comentario').value = '';
                     document.getElementById('form-estado-pago').value = 'PENDIENTE';
                     alCambiarEstado();
@@ -2368,11 +2434,12 @@
             document.getElementById('doc-consumo-litros').innerText = `${consumo.toLocaleString()} L`;
             document.getElementById('doc-monto-agua').innerText = montoAgua.toLocaleString();
             const deuda = parseInt(document.getElementById('form-deuda-anterior').value) || 0;
+            document.getElementById('doc-concepto-otros').innerText = construirConceptoOtros();
             document.getElementById('doc-monto-otros').innerText = otros.toLocaleString();
             document.getElementById('doc-monto-deuda').innerText = deuda.toLocaleString();
             document.getElementById('doc-monto-total').innerText = (montoAgua + otros + deuda).toLocaleString();
 
-            const comentario = (document.getElementById('form-comentario') || {}).value || '';
+            const comentario = construirComentarioFinal();
             const bloqueCom = document.getElementById('doc-bloque-comentario');
             if (comentario.trim()) {
                 bloqueCom.classList.remove('hidden');
@@ -2385,7 +2452,7 @@
             const estado = document.getElementById('form-estado-pago').value;
             const sello = document.getElementById('doc-sello-estado');
             sello.innerText = estado;
-            sello.className = estado === 'PAGADO' ? 'sello-pagado font-bold px-3 py-1 text-sm rounded mb-1 uppercase tracking-wider' : 'sello-pendiente font-bold px-3 py-1 text-sm rounded mb-1 uppercase tracking-wider';
+            sello.className = selloClasePorEstado(estado);
         }
 
         function renderUsuarios() {
