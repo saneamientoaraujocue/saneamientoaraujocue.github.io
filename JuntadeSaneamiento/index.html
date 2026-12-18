@@ -845,6 +845,7 @@
         <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 space-y-4">
             <h3 class="text-lg font-bold text-slate-800">Registrar adelanto</h3>
             <div id="ad-resumen" class="text-xs text-slate-600 bg-slate-50 border rounded p-3 space-y-1"></div>
+            <div id="ad-lista" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
             <p class="text-[11px] text-slate-500">Es dinero que el usuario paga por adelantado. Se descontará solo de sus próximas facturas. Si tiene una factura pendiente, regístralo mejor desde esa factura.</p>
             <div class="space-y-3">
                 <div>
@@ -1036,7 +1037,7 @@
             }
         }
 
-       function esc(t) {
+      function esc(t) {
             return String(t ?? '').replace(/[&<>"']/g, c => ({
                 '&': '&amp;',
                 '<': '&lt;',
@@ -2467,12 +2468,70 @@
             document.getElementById('ad-resumen').innerHTML = `
                 <div><strong>${esc(u.nombre)}</strong> · Medidor ${esc(u.medidor)}</div>
                 <div>Saldo a favor actual: <strong>${saldoFavorDe(u.id).toLocaleString()} Gs.</strong></div>`;
+            renderListaAdelantos(u.id);
             document.getElementById('ad-monto').value = '';
             document.getElementById('ad-fecha').value = hoyLocal();
             document.getElementById('ad-nota').value = '';
             document.getElementById('btn-guardar-adelanto').disabled = false;
             actualizarHintAdelanto();
             document.getElementById('modal-adelanto').classList.remove('hidden');
+        }
+
+        function renderListaAdelantos(idUsuario) {
+            const cont = document.getElementById('ad-lista');
+            if (!cont) return;
+            const lista = anticipos
+                .filter(a => Number(a.usuario_id) === Number(idUsuario))
+                .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || Number(b.id) - Number(a.id));
+
+            if (!lista.length) {
+                cont.innerHTML = '';
+                return;
+            }
+
+            cont.innerHTML = lista.map(a => {
+                const monto = Number(a.monto) || 0;
+                const aplicado = Number(a.aplicado) || 0;
+                const libre = Math.max(0, monto - aplicado);
+                return `
+                <div class="flex items-center justify-between gap-2 text-xs border rounded p-2 bg-white">
+                    <div>
+                        <div class="font-semibold text-slate-800">${esc(a.fecha)} · ${monto.toLocaleString()} Gs.</div>
+                        <div class="text-[11px] text-slate-500">Disponible: ${libre.toLocaleString()} Gs.${a.nota ? ' · ' + esc(a.nota) : ''}</div>
+                    </div>
+                    ${aplicado === 0
+                        ? `<button type="button" onclick="eliminarAdelanto(${Number(a.id)})" class="text-[11px] text-red-600 border border-red-200 bg-red-50 hover:bg-red-100 rounded px-2 py-1 font-bold">Quitar</button>`
+                        : `<span class="text-[10px] text-slate-400">Ya aplicado</span>`}
+                </div>`;
+            }).join('');
+        }
+
+        async function eliminarAdelanto(idAnticipo) {
+            const a = anticipos.find(x => Number(x.id) === Number(idAnticipo));
+            if (!a) return;
+            if (!confirm(`¿Quitar el adelanto del ${a.fecha} por ${(Number(a.monto) || 0).toLocaleString()} Gs.?\n\nEsta acción no se puede deshacer.`)) return;
+
+            try {
+                const res = await api(`/anticipos/${idAnticipo}`, { method: 'DELETE' });
+                const datos = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    await cargarFacturasDesdeBD();
+                    if (usuarioAdelantoId !== null) {
+                        const u = usuarios.find(x => Number(x.id) === Number(usuarioAdelantoId));
+                        if (u) {
+                            document.getElementById('ad-resumen').innerHTML = `
+                                <div><strong>${esc(u.nombre)}</strong> · Medidor ${esc(u.medidor)}</div>
+                                <div>Saldo a favor actual: <strong>${saldoFavorDe(u.id).toLocaleString()} Gs.</strong></div>`;
+                            renderListaAdelantos(u.id);
+                        }
+                    }
+                    alert('Adelanto quitado.');
+                } else {
+                    alert(datos.error || 'No se pudo quitar el adelanto.');
+                }
+            } catch (error) {
+                alert('Error al conectar con el servidor.');
+            }
         }
 
         function cerrarModalAdelanto() {
