@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Junta de Saneamiento Santa Rosa Mi II - Sistema de Gestión</title>
-    <!-- Colores personalizados del sistema: se aplican antes de dibujar la página para que no parpadee -->
     <style id="tema-dinamico"></style>
     <script>
         window.TemaJunta = (function () {
@@ -65,7 +64,6 @@
         })();
         try { var temaCache = window.TemaJunta.leerCache(); if (temaCache) window.TemaJunta.aplicar(temaCache); } catch (e) { }
     </script>
-    <!-- Tailwind CSS desde CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
@@ -113,7 +111,6 @@
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col justify-between font-sans">
 
-    <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
     <header id="encabezado-sistema" class="bg-blue-900 text-white shadow-md no-print">
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center">
             <div class="flex items-center space-x-3">
@@ -140,7 +137,6 @@
         </div>
     </header>
 
-    <!-- PESTAÑAS DE NAVEGACIÓN -->
     <div class="bg-white border-b border-slate-200 shadow-sm no-print">
         <div class="max-w-7xl mx-auto px-4 flex space-x-2 overflow-x-auto">
             <button onclick="cambiarPestana('cliente')" id="tab-cliente" class="px-4 py-3 text-sm font-semibold border-b-2 border-blue-600 text-blue-600 flex items-center gap-2">
@@ -161,10 +157,8 @@
         </div>
     </div>
 
-    <!-- CONTENIDO PRINCIPAL -->
     <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full">
 
-        <!-- 1. VISTA CLIENTE -->
         <section id="view-cliente" class="space-y-6">
             <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200 max-w-2xl mx-auto text-center">
                 <h2 class="text-xl font-bold text-slate-800 mb-2">Consulta de Factura de Agua</h2>
@@ -182,7 +176,6 @@
             </div>
         </section>
 
-        <!-- 2. VISTA ADMIN: LECTURAS Y FACTURACIÓN -->
         <section id="view-lecturas" class="hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-5 bg-white p-6 rounded-lg shadow-sm border border-slate-200">
@@ -242,7 +235,6 @@
                             </div>
                         </div>
 
-                        <!-- OTROS GASTOS / NUEVAS CONEXIONES -->
                         <div class="bg-slate-50 p-3 rounded border border-slate-200 space-y-2">
                             <label class="block text-xs font-semibold text-slate-700 uppercase">Otros Conceptos / Nuevas Conexiones</label>
                             <select id="form-concepto-otros" onchange="calcularConsumo()" class="w-full p-2 border rounded text-sm bg-white">
@@ -291,7 +283,6 @@
                     </form>
                 </div>
 
-                <!-- Previsualización de la Boleta -->
                 <div class="lg:col-span-7 space-y-4">
                     <div class="flex justify-between items-center no-print">
                         <h3 class="text-lg font-bold text-slate-800">Vista Previa del Comprobante</h3>
@@ -374,7 +365,6 @@
                             </tbody>
                         </table>
 
-                        <!-- COMENTARIO / OBSERVACIÓN VISIBLE EN LA FACTURA -->
                         <div id="doc-bloque-comentario" class="hidden border border-amber-300 bg-amber-50 rounded p-2 text-[11px] text-slate-800">
                             <span class="font-bold uppercase text-[10px] text-amber-900">Observación / Detalle:</span>
                             <p id="doc-comentario" class="mt-0.5 whitespace-pre-line"></p>
@@ -399,7 +389,6 @@
                 </div>
             </div>
 
-            <!-- FACTURAS EMITIDAS Y COBROS -->
             <div class="bg-white rounded-lg shadow-sm border border-slate-200 p-5 space-y-3">
                 <div class="flex flex-wrap justify-between items-center gap-3">
                     <h3 class="text-base font-bold text-slate-800">Facturas emitidas y cobros</h3>
@@ -443,7 +432,6 @@
             </div>
         </section>
 
-        <!-- 3. VISTA ADMIN: PADRÓN DE USUARIOS -->
         <section id="view-usuarios" class="hidden space-y-6">
             <div class="flex justify-between items-center">
                 <h3 class="text-lg font-bold text-slate-800">Padrón de Contribuyentes</h3>
@@ -470,7 +458,6 @@
             </div>
         </section>
 
-        <!-- 4. VISTA ADMIN: REGISTRO DE GASTOS -->
         <section id="view-gastos" class="hidden space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
@@ -540,7 +527,6 @@
             </div>
         </section>
 
-        <!-- 5. VISTA ADMIN: REPORTES Y BALANCES -->
         <section id="view-reportes" class="hidden space-y-6">
             <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200 flex flex-wrap justify-between items-center gap-4">
                 <div>
@@ -649,13 +635,11 @@
 
     </main>
 
-    <!-- FOOTER -->
     <footer class="bg-slate-800 text-slate-400 text-xs py-4 text-center no-print">
         <p>© 2026 Junta de Saneamiento Santa Rosa Mi II - Curuguaty, Paraguay</p>
         <p>© THIAGO SYSTEMS</p>
     </footer>
 
-    <!-- MODAL COMPROBANTE CLIENTE -->
     <div id="modal-comprobante-cliente" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4 z-50 overflow-y-auto">
         <div class="bg-white rounded-lg shadow-2xl max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2 no-print">
@@ -674,7 +658,6 @@
         </div>
     </div>
 
-    <!-- MODAL LOGIN ADMIN -->
     <div id="modal-login" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 space-y-4">
             <h3 class="text-lg font-bold text-slate-800">Acceso Administrador</h3>
@@ -695,7 +678,6 @@
         </div>
     </div>
 
-    <!-- MODAL REGISTRAR PAGO -->
     <div id="modal-pago" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 space-y-4">
             <h3 class="text-lg font-bold text-slate-800">Registrar pago</h3>
@@ -726,7 +708,6 @@
         </div>
     </div>
 
-    <!-- MODAL HISTORIAL DE PAGOS -->
     <div id="modal-historial-pagos" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
             <h3 class="text-lg font-bold text-slate-800">Pagos de la factura</h3>
@@ -737,7 +718,6 @@
         </div>
     </div>
 
-    <!-- MODAL CONFIGURACIÓN -->
     <div id="modal-config" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div>
@@ -827,7 +807,6 @@
         </div>
     </div>
 
-    <!-- MODAL NUEVO USUARIO -->
     <div id="modal-usuario" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
             <h3 class="text-lg font-bold text-slate-800">Registrar Nuevo Usuario</h3>
@@ -862,7 +841,6 @@
         </div>
     </div>
 
-    <!-- MODAL REGISTRAR ADELANTO -->
     <div id="modal-adelanto" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 space-y-4">
             <h3 class="text-lg font-bold text-slate-800">Registrar adelanto</h3>
@@ -890,7 +868,6 @@
         </div>
     </div>
 
-    <!-- MODAL MODIFICAR FACTURA -->
     <div id="modal-editar-factura" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <h3 class="text-lg font-bold text-slate-800">Modificar factura</h3>
@@ -955,7 +932,6 @@
         </div>
     </div>
 
-    <!-- MODAL EDITAR USUARIO -->
     <div id="modal-editar-usuario" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
             <h3 class="text-lg font-bold text-slate-800">Editar usuario</h3>
@@ -995,7 +971,6 @@
         </div>
     </div>
 
-    <!-- JAVASCRIPT LÓGICA CONECTADA A RENDER & SUPABASE -->
     <script>
         const API_URL = "https://saneamientoaraujocue-github-io.onrender.com/api";
 
@@ -1048,7 +1023,7 @@
             restaurarSesion();
         };
 
-       async function cargarUsuariosDesdeBD() {
+        async function cargarUsuariosDesdeBD() {
             try {
                 const res = await api(`/usuarios`);
                 if (res.ok) {
@@ -1060,7 +1035,8 @@
                 console.error("Error al conectar con la API de usuarios:", error);
             }
         }
-      function esc(t) {
+
+       function esc(t) {
             return String(t ?? '').replace(/[&<>"']/g, c => ({
                 '&': '&amp;',
                 '<': '&lt;',
@@ -1097,7 +1073,7 @@
             const total = Number(f.monto_total ?? f.montoTotal) || 0;
             const pagado = pagadoDe(f);
             if (f.estado === 'EXONERADO') {
-                return `Exonerada (Total: ${total.toLocaleString()} Gs.)`;
+                return `Exonerada (Total: 0 Gs.)`;
             }
             if (f.estado === 'PENDIENTE') {
                 return pagado > 0
@@ -1174,7 +1150,7 @@
                 } else if (f.estado === 'PAGADO') {
                     celdaSaldo = `<div class="font-semibold text-green-700">Saldado</div>`;
                 } else if (f.estado === 'EXONERADO') {
-                    celdaSaldo = `<div class="font-semibold text-purple-700">Exonerado</div>`;
+                    celdaSaldo = `<div class="font-semibold text-purple-700">Exonerado (0)</div>`;
                 } else if (pagadoDe(f) > 0) {
                     celdaSaldo = `<div class="text-[10px] text-slate-500">Pagado: ${pagadoDe(f).toLocaleString()}</div>`;
                 }
@@ -1191,8 +1167,8 @@
                     <td class="p-2 text-xs">${esc(f.ciclo)}</td>
                     <td class="p-2 text-xs">${esc(f.emision)}</td>
                     <td class="p-2 text-xs text-right">
-                        ${(Number(f.monto_total) || 0).toLocaleString()}
-                        ${Number(f.deuda_anterior) > 0 ? `<div class="text-[10px] text-slate-400">incl. deuda anterior ${Number(f.deuda_anterior).toLocaleString()}</div>` : ''}
+                        ${f.estado === 'EXONERADO' ? '0' : (Number(f.monto_total) || 0).toLocaleString()}
+                        ${f.estado !== 'EXONERADO' && Number(f.deuda_anterior) > 0 ? `<div class="text-[10px] text-slate-400">incl. deuda anterior ${Number(f.deuda_anterior).toLocaleString()}</div>` : ''}
                     </td>
                     <td class="p-2 text-xs text-right">${celdaSaldo}</td>
                     <td class="p-2 text-center">
@@ -1216,7 +1192,6 @@
                     : 'No hay facturas en esta vista'}</td></tr>`;
         }
 
-        // ----- Modificar factura individual (incluidas pagadas, exoneradas, monto/precio y comentario) -----
         let facturaEditandoId = null;
 
         function abrirModalEditarFactura(id) {
@@ -1268,14 +1243,16 @@
             if (!f) return;
             const ant = Number(f.lectura_anterior) || 0;
             const act = Number(document.getElementById('ef-lectura-actual').value) || 0;
-            const agua = Math.max(0, Number(document.getElementById('ef-monto-agua').value) || 0);
-            const otros = Math.max(0, Number(document.getElementById('ef-otros').value) || 0);
-            const consumo = Math.max(0, act - ant);
-            const deuda = Number(f.deuda_anterior) || 0;
-            const total = agua + otros + deuda;
             const estadoSel = document.getElementById('ef-estado').value;
-            const pagadoEstimado = estadoSel === 'PAGADO' ? total : (estadoSel === 'EXONERADO' ? 0 : Math.min(pagadoDe(f), total));
-            const saldoEstimado = estadoSel === 'EXONERADO' ? 0 : Math.max(0, total - pagadoEstimado);
+            const esExonerado = estadoSel === 'EXONERADO';
+            const consumo = Math.max(0, act - ant);
+
+            const agua = esExonerado ? 0 : Math.max(0, Number(document.getElementById('ef-monto-agua').value) || 0);
+            const otros = esExonerado ? 0 : Math.max(0, Number(document.getElementById('ef-otros').value) || 0);
+            const deuda = esExonerado ? 0 : (Number(f.deuda_anterior) || 0);
+            const total = esExonerado ? 0 : (agua + otros + deuda);
+            const pagadoEstimado = estadoSel === 'PAGADO' ? total : (esExonerado ? 0 : Math.min(pagadoDe(f), total));
+            const saldoEstimado = esExonerado ? 0 : Math.max(0, total - pagadoEstimado);
 
             document.getElementById('ef-calculo').innerHTML = `
                 <div class="flex justify-between"><span>Consumo</span><strong>${consumo.toLocaleString()} L</strong></div>
@@ -1294,15 +1271,16 @@
             if (!f) return;
             const ant = Number(f.lectura_anterior) || 0;
             const act = Number(document.getElementById('ef-lectura-actual').value);
-            const montoAgua = Number(document.getElementById('ef-monto-agua').value);
-            const otros = Number(document.getElementById('ef-otros').value) || 0;
             const estado = document.getElementById('ef-estado').value;
+            const esExonerado = estado === 'EXONERADO';
+            const montoAgua = esExonerado ? 0 : Number(document.getElementById('ef-monto-agua').value);
+            const otros = esExonerado ? 0 : (Number(document.getElementById('ef-otros').value) || 0);
             const comentario = document.getElementById('ef-comentario').value.trim();
 
             if (!Number.isFinite(act) || act < ant) return alert(`La lectura actual no puede ser menor que la anterior (${ant.toLocaleString()}).`);
             if (!Number.isFinite(montoAgua) || montoAgua < 0) return alert('Ingresa un monto de agua válido.');
 
-            const total = Math.round(montoAgua + otros + (Number(f.deuda_anterior) || 0));
+            const total = esExonerado ? 0 : Math.round(montoAgua + otros + (Number(f.deuda_anterior) || 0));
             if (!confirm(`¿Guardar los cambios en la factura N° ${f.num_factura} de ${f.nombre}?\n\nEstado: ${estado} · Nuevo total: ${total.toLocaleString()} Gs. (antes ${(Number(f.monto_total) || 0).toLocaleString()} Gs.)`)) return;
 
             const boton = document.getElementById('btn-guardar-edicion-factura');
@@ -1338,7 +1316,6 @@
             }
         }
 
-        // ----- Eliminar ÚNICAMENTE esta factura -----
         async function eliminarFactura(id) {
             const f = facturas.find(x => Number(x.id) === Number(id));
             if (!f) return;
@@ -1370,7 +1347,6 @@
             }
         }
 
-        // ----- Registrar pago -----
         let facturaPagoActual = null;
 
         function abrirModalPago(id) {
@@ -1519,7 +1495,6 @@
             }
         }
 
-        // ----- Configuración y Apariencia -----
         let lectores = [];
 
         function cambiarTabConfig(tab) {
@@ -2049,9 +2024,10 @@
 
         function visualizarComprobanteModal(f) {
             const modalContenido = document.getElementById('contenido-comprobante-modal');
+            const esExonerado = f.estado === 'EXONERADO';
             const selloClase = f.estado === 'PAGADO'
                 ? 'sello-pagado'
-                : (f.estado === 'EXONERADO' ? 'sello-exonerado' : 'sello-pendiente');
+                : (esExonerado ? 'sello-exonerado' : 'sello-pendiente');
 
             modalContenido.innerHTML = `
                 <div class="flex justify-between items-start border-b pb-2">
@@ -2109,19 +2085,19 @@
                     <tbody>
                         <tr>
                             <td class="border border-slate-300 p-1">-Consumo de agua potable.</td>
-                            <td class="border border-slate-300 p-1 text-right">${parseInt(f.monto_agua || f.montoAgua).toLocaleString()}</td>
+                            <td class="border border-slate-300 p-1 text-right">${esExonerado ? '0' : parseInt(f.monto_agua || f.montoAgua).toLocaleString()}</td>
                         </tr>
-                        ${Number(f.deuda_anterior) > 0 ? `<tr>
+                        ${!esExonerado && Number(f.deuda_anterior) > 0 ? `<tr>
                             <td class="border border-slate-300 p-1">Deuda anterior (meses pendientes)</td>
                             <td class="border border-slate-300 p-1 text-right">${parseInt(f.deuda_anterior).toLocaleString()}</td>
                         </tr>` : ''}
                         <tr>
                             <td class="border border-slate-300 p-1">Otros: (Deuda / Recargos / Conexión)</td>
-                            <td class="border border-slate-300 p-1 text-right">${parseInt(f.monto_otros || f.montoOtros || 0).toLocaleString()}</td>
+                            <td class="border border-slate-300 p-1 text-right">${esExonerado ? '0' : parseInt(f.monto_otros || f.montoOtros || 0).toLocaleString()}</td>
                         </tr>
                         <tr class="font-bold text-sm bg-slate-50">
                             <td class="border border-slate-300 p-1">Total a pagar:</td>
-                            <td class="border border-slate-300 p-1 text-right">${parseInt(f.monto_total || f.montoTotal).toLocaleString()}</td>
+                            <td class="border border-slate-300 p-1 text-right">${esExonerado ? '0' : parseInt(f.monto_total || f.montoTotal).toLocaleString()}</td>
                         </tr>
                         ${esParcial(f) ? `<tr>
                             <td class="border border-slate-300 p-1">Pagado a cuenta:</td>
@@ -2203,17 +2179,18 @@
             }
 
             if (estadoElegido === 'EXONERADO' &&
-                !confirm('Esta factura se va a emitir como EXONERADA.\n\n¿Emitir como EXONERADA?')) {
+                !confirm('Esta factura se va a emitir como EXONERADA (total y deuda en 0 Gs.).\n\n¿Emitir como EXONERADA?')) {
                 return;
             }
 
             const ant = parseInt(document.getElementById('form-lectura-anterior').value) || 0;
             const act = parseInt(document.getElementById('form-lectura-actual').value) || 0;
-            const otros = parseInt(document.getElementById('form-otros').value) || 0;
+            const esExonerado = estadoElegido === 'EXONERADO';
             const consumo = Math.max(0, act - ant);
 
-            let montoAgua = tarifaAgua(consumo);
-            const deuda = parseInt(document.getElementById('form-deuda-anterior').value) || 0;
+            const otros = esExonerado ? 0 : (parseInt(document.getElementById('form-otros').value) || 0);
+            const montoAgua = esExonerado ? 0 : tarifaAgua(consumo);
+            const deuda = esExonerado ? 0 : (parseInt(document.getElementById('form-deuda-anterior').value) || 0);
             const comentario = construirComentarioFinal();
 
             const nuevaFactura = {
@@ -2232,7 +2209,7 @@
                 montoAgua: montoAgua,
                 montoOtros: otros,
                 deudaAnterior: deuda,
-                montoTotal: montoAgua + otros + deuda,
+                montoTotal: esExonerado ? 0 : (montoAgua + otros + deuda),
                 comentario: comentario,
                 estado: estadoElegido
             };
@@ -2421,10 +2398,13 @@
             actualizarFechasVistaPrevia();
             const ant = parseInt(document.getElementById('form-lectura-anterior').value) || 0;
             const act = parseInt(document.getElementById('form-lectura-actual').value) || 0;
-            const otros = parseInt(document.getElementById('form-otros').value) || 0;
+            const estado = document.getElementById('form-estado-pago').value;
+            const esExonerado = estado === 'EXONERADO';
 
             const consumo = Math.max(0, act - ant);
-            let montoAgua = tarifaAgua(consumo);
+            const otros = esExonerado ? 0 : (parseInt(document.getElementById('form-otros').value) || 0);
+            const montoAgua = esExonerado ? 0 : tarifaAgua(consumo);
+            const deuda = esExonerado ? 0 : (parseInt(document.getElementById('form-deuda-anterior').value) || 0);
 
             document.getElementById('lbl-consumo-litros').innerText = `${consumo.toLocaleString()} L`;
             document.getElementById('lbl-monto-agua').innerText = `${montoAgua.toLocaleString()} Gs.`;
@@ -2433,7 +2413,6 @@
             document.getElementById('doc-lectura-anterior').innerText = ant;
             document.getElementById('doc-consumo-litros').innerText = `${consumo.toLocaleString()} L`;
             document.getElementById('doc-monto-agua').innerText = montoAgua.toLocaleString();
-            const deuda = parseInt(document.getElementById('form-deuda-anterior').value) || 0;
             document.getElementById('doc-concepto-otros').innerText = construirConceptoOtros();
             document.getElementById('doc-monto-otros').innerText = otros.toLocaleString();
             document.getElementById('doc-monto-deuda').innerText = deuda.toLocaleString();
@@ -2449,7 +2428,6 @@
                 document.getElementById('doc-comentario').textContent = '';
             }
 
-            const estado = document.getElementById('form-estado-pago').value;
             const sello = document.getElementById('doc-sello-estado');
             sello.innerText = estado;
             sello.className = selloClasePorEstado(estado);
