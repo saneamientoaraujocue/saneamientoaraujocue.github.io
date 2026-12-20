@@ -81,6 +81,21 @@
                 margin: 0;
                 padding: 10px;
             }
+            #modal-comprobante-cliente:not(.hidden) #contenido-comprobante-modal,
+            #modal-comprobante-cliente:not(.hidden) #contenido-comprobante-modal * {
+                visibility: visible;
+            }
+            #modal-comprobante-cliente:not(.hidden) #contenido-comprobante-modal {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                max-height: none;
+                overflow: visible;
+                margin: 0;
+                padding: 10px;
+                z-index: 9999;
+            }
             .no-print {
                 display: none !important;
             }
@@ -277,9 +292,14 @@
                             <p id="hint-fecha-pago" class="text-[11px] text-slate-500 mt-1"></p>
                         </div>
 
-                        <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded transition">
-                            Guardar y Emitir Factura
-                        </button>
+                        <div class="flex gap-2">
+                            <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded transition">
+                                Guardar y Emitir Factura
+                            </button>
+                            <button type="button" onclick="abrirComprobanteDesdeFormulario()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded transition flex items-center gap-1.5 shrink-0">
+                                👁️ Comprobante
+                            </button>
+                        </div>
                     </form>
                 </div>
 
@@ -1037,7 +1057,7 @@
             }
         }
 
-      function esc(t) {
+     function esc(t) {
             return String(t ?? '').replace(/[&<>"']/g, c => ({
                 '&': '&amp;',
                 '<': '&lt;',
@@ -1122,6 +1142,42 @@
             return [concepto ? `Concepto: ${concepto}` : '', com].filter(Boolean).join(' | ').slice(0, 500);
         }
 
+        function abrirComprobanteDesdeFormulario() {
+            const idUsuario = parseInt(document.getElementById('select-usuario').value, 10);
+            const u = usuarios.find(x => Number(x.id) === idUsuario);
+            const ant = parseInt(document.getElementById('form-lectura-anterior').value, 10) || 0;
+            const act = parseInt(document.getElementById('form-lectura-actual').value, 10) || 0;
+            const consumo = Math.max(0, act - ant);
+            const estado = document.getElementById('form-estado-pago').value;
+            const esExonerado = estado === 'EXONERADO';
+            const montoAgua = esExonerado ? 0 : tarifaAgua(consumo);
+            const otros = esExonerado ? 0 : (parseInt(document.getElementById('form-otros').value, 10) || 0);
+            const deuda = esExonerado ? 0 : (parseInt(document.getElementById('form-deuda-anterior').value, 10) || 0);
+            const total = esExonerado ? 0 : (montoAgua + otros + deuda);
+
+            visualizarComprobanteModal({
+                num_factura: document.getElementById('doc-num-factura').innerText || '1',
+                nombre: u ? u.nombre : document.getElementById('doc-nombre').innerText,
+                ci: u ? u.ci : document.getElementById('doc-ci').innerText,
+                direccion: u ? u.direccion : document.getElementById('doc-direccion').innerText,
+                medidor: u ? u.medidor : document.getElementById('doc-medidor').innerText,
+                ciclo: document.getElementById('form-ciclo').value,
+                emision: document.getElementById('form-emision').value,
+                vencimiento: document.getElementById('form-vencimiento').value,
+                lectura_actual: act,
+                lectura_anterior: ant,
+                consumo_litros: consumo,
+                monto_agua: montoAgua,
+                monto_otros: otros,
+                deuda_anterior: deuda,
+                monto_total: total,
+                monto_pagado: estado === 'PAGADO' ? total : 0,
+                estado,
+                fecha_pago: document.getElementById('form-fecha-pago').value || null,
+                comentario: construirComentarioFinal()
+            });
+        }
+
         function renderFacturasEmitidas() {
             const filtro = document.getElementById('filtro-facturas').value;
 
@@ -1180,7 +1236,8 @@
                     <td class="p-2 text-center">
                         <div class="flex flex-col items-center gap-1">
                             ${f.estado === 'PENDIENTE' ? `<button onclick="abrirModalPago(${Number(f.id)})" class="bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold px-2 py-1 rounded">Registrar pago</button>` : ''}
-                            <div class="flex gap-1">
+                            <div class="flex flex-wrap justify-center gap-1">
+                                <button onclick="visualizarComprobanteModal(facturas.find(x => Number(x.id) === ${Number(f.id)}))" class="bg-slate-800 text-white hover:bg-slate-700 text-[11px] font-bold px-2 py-1 rounded">Comprobante</button>
                                 <button onclick="abrirModalEditarFactura(${Number(f.id)})" class="bg-blue-100 text-blue-700 hover:bg-blue-200 text-[11px] font-bold px-2 py-1 rounded">Editar</button>
                                 <button onclick="eliminarFactura(${Number(f.id)})" class="bg-red-100 text-red-600 hover:bg-red-200 text-[11px] font-bold px-2 py-1 rounded">Eliminar</button>
                             </div>
@@ -2024,11 +2081,21 @@
         }
 
         function visualizarComprobanteModal(f) {
+            if (!f) return;
             const modalContenido = document.getElementById('contenido-comprobante-modal');
             const esExonerado = f.estado === 'EXONERADO';
             const selloClase = f.estado === 'PAGADO'
                 ? 'sello-pagado'
                 : (esExonerado ? 'sello-exonerado' : 'sello-pendiente');
+
+            const susPagos = pagos.filter(p => Number(p.factura_id) === Number(f.id));
+            const excedenteGenerado = susPagos.reduce((acc, p) => {
+                const aFavor = anticipos
+                    .filter(a => Number(a.pago_id) === Number(p.id))
+                    .reduce((s, a) => s + (Number(a.monto) || 0), 0);
+                return acc + aFavor;
+            }, 0);
+            const totalEntregado = pagadoDe(f) + excedenteGenerado;
 
             modalContenido.innerHTML = `
                 <div class="flex justify-between items-start border-b pb-2">
@@ -2100,6 +2167,14 @@
                             <td class="border border-slate-300 p-1">Total a pagar:</td>
                             <td class="border border-slate-300 p-1 text-right">${esExonerado ? '0' : parseInt(f.monto_total || f.montoTotal).toLocaleString()}</td>
                         </tr>
+                        ${excedenteGenerado > 0 ? `<tr class="text-green-800 bg-green-50 font-semibold">
+                            <td class="border border-slate-300 p-1">Monto entregado / cobrado:</td>
+                            <td class="border border-slate-300 p-1 text-right">${totalEntregado.toLocaleString()}</td>
+                        </tr>
+                        <tr class="text-green-800 bg-green-50 font-bold">
+                            <td class="border border-slate-300 p-1">Adelanto / Saldo a favor generado:</td>
+                            <td class="border border-slate-300 p-1 text-right">+${excedenteGenerado.toLocaleString()}</td>
+                        </tr>` : ''}
                         ${esParcial(f) ? `<tr>
                             <td class="border border-slate-300 p-1">Pagado a cuenta:</td>
                             <td class="border border-slate-300 p-1 text-right">-${pagadoDe(f).toLocaleString()}</td>
@@ -2114,7 +2189,7 @@
                 ${f.comentario ? `
                 <div class="border border-amber-300 bg-amber-50 rounded p-2 text-[11px] text-slate-800">
                     <span class="font-bold uppercase text-[10px] text-amber-900">Observación / Detalle:</span>
-                    <p class="mt-0.5 whitespace-pre-line">${esc(f.comentario)}</p>
+                    <p id="doc-comentario-modal" class="mt-0.5 whitespace-pre-line">${esc(f.comentario)}</p>
                 </div>` : ''}
 
                 <div class="pt-4 flex justify-between items-end">
@@ -2848,9 +2923,10 @@
                     .slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || Number(a.id) - Number(b.id));
                 let i = 0;
                 susPagos.forEach(p => {
+                    if (p.anticipo_id) return;
                     let resto = num(p.monto);
                     const fecha = fechaCobro(p);
-                    const deAdelanto = !!p.anticipo_id;
+                    const deAdelanto = false;
                     while (resto > 0 && i < lista.length) {
                         const toma = Math.min(resto, lista[i].monto);
                         asignaciones.push({ pago: p, anticipo: null, factura: f, ciclo: lista[i].ciclo, monto: toma, origen: lista[i].origen, fecha, deAdelanto });
@@ -2867,10 +2943,19 @@
             });
 
             anticipos.forEach(a => {
-                const libre = num(a.monto) - num(a.aplicado);
-                if (libre > 0) {
-                    asignaciones.push({ pago: null, anticipo: a, factura: null, ciclo: ETIQUETA_ADELANTO, monto: libre, origen: null, fecha: a.fecha, deAdelanto: true });
-                    ficha(ETIQUETA_ADELANTO).cobrado += libre;
+                const montoAdelanto = num(a.monto);
+                if (montoAdelanto > 0) {
+                    asignaciones.push({
+                        pago: null,
+                        anticipo: a,
+                        factura: null,
+                        ciclo: ETIQUETA_ADELANTO,
+                        monto: montoAdelanto,
+                        origen: null,
+                        fecha: a.fecha,
+                        deAdelanto: true
+                    });
+                    ficha(ETIQUETA_ADELANTO).cobrado += montoAdelanto;
                 }
             });
             return { asignaciones, ciclos };
