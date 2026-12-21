@@ -66,7 +66,24 @@
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        .hoja-lote-2x {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .hoja-lote-2x .boleta-lote-item:first-child {
+            border-right: 1.5px dashed #64748b;
+            padding-right: 14px;
+        }
+        .boleta-lote-item .obs-texto {
+            white-space: pre-line;
+            word-break: break-word;
+        }
         @media print {
+            @page {
+                size: A4 landscape;
+                margin: 6mm;
+            }
             body * {
                 visibility: hidden;
             }
@@ -112,10 +129,10 @@
                 z-index: 9999;
             }
             .hoja-lote-2x {
-                display: grid;
-                grid-template-rows: repeat(2, minmax(0, 1fr));
-                gap: 6mm;
-                height: 277mm;
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8mm !important;
+                width: 100%;
                 page-break-after: always;
                 break-after: page;
             }
@@ -123,11 +140,16 @@
                 page-break-after: auto;
                 break-after: auto;
             }
+            .hoja-lote-2x .boleta-lote-item:first-child {
+                border-right: 1.5px dashed #475569;
+                padding-right: 6mm !important;
+            }
             .boleta-lote-item {
                 break-inside: avoid;
                 page-break-inside: avoid;
-                font-size: 10px !important;
-                padding: 8px 10px !important;
+                font-size: 9.5px !important;
+                padding: 6px 8px !important;
+                border: 1px solid #0f172a !important;
             }
             .no-print {
                 display: none !important;
@@ -699,10 +721,10 @@
     </footer>
 
     <div id="modal-lote-facturas" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4 z-50 overflow-y-auto">
-        <div class="bg-white rounded-lg shadow-2xl max-w-4xl w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+        <div class="bg-white rounded-lg shadow-2xl max-w-6xl w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3 no-print">
                 <div>
-                    <h3 class="text-base font-bold text-slate-800">Generador de Facturas (Última por usuario · 2 por hoja)</h3>
+                    <h3 class="text-base font-bold text-slate-800">Generador de Facturas (Última por usuario · 2 lado a lado)</h3>
                     <p id="lote-resumen" class="text-xs text-slate-500">Preparando facturas...</p>
                 </div>
                 <div class="flex gap-2">
@@ -1111,11 +1133,11 @@
                     renderSelectUsuarios();
                 }
             } catch (error) {
-                console.error("Error al conectar con la API de usuarios:", error);
+                console.error(error);
             }
         }
 
- function esc(t) {
+      function esc(t) {
     return String(t ?? '').replace(/[&<>"']/g, c => ({
         '&': '&amp;',
         '<': '&lt;',
@@ -1259,39 +1281,121 @@
             return [...mapa.values()].sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
         }
 
+        function extraerConceptoDeFactura(f) {
+            const com = String(f.comentario || '').trim();
+            const match = /^Concepto:\s*([^|]+)/i.exec(com);
+            if (match && match[1].trim()) return match[1].trim();
+            return 'Otros: (Recargos)';
+        }
+
         function renderBoletaCompacta(f) {
             const esExonerado = f.estado === 'EXONERADO';
             const sello = f.estado === 'PAGADO' ? 'sello-pagado' : (esExonerado ? 'sello-exonerado' : 'sello-pendiente');
             const total = esExonerado ? 0 : (Number(f.monto_total ?? f.montoTotal) || 0);
+            const agua = esExonerado ? 0 : (Number(f.monto_agua ?? f.montoAgua) || 0);
+            const deuda = esExonerado ? 0 : (Number(f.deuda_anterior ?? f.deudaAnterior) || 0);
+            const otros = esExonerado ? 0 : (Number(f.monto_otros ?? f.montoOtros) || 0);
             const consumo = parseInt(f.consumo_litros || f.consumoLitros || 0, 10);
             const ant = parseInt(f.lectura_anterior || f.lecturaAnterior || 0, 10);
             const act = parseInt(f.lectura_actual || f.lecturaActual || 0, 10);
+            const fmtFecha = iso => {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').slice(0, 10));
+                return m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : (iso || '----');
+            };
+            const cicloCorto = String(f.ciclo || '').split(' - ')[0].trim();
+            const conceptoOtros = extraerConceptoDeFactura(f);
+            const comentario = String(f.comentario || '').trim();
+
             return `
-                <div class="boleta-lote-item bg-white border-factura rounded p-3 text-[11px] space-y-2 text-slate-900">
-                    <div class="flex justify-between items-start border-b pb-1">
-                        <div>
-                            <div class="font-bold text-xs uppercase">Junta de Saneamiento Santa Rosa Mi II</div>
-                            <div>Usuario: <strong>${esc(f.nombre)}</strong> · C.I.: ${esc(f.ci)} · Medidor: <strong>${esc(f.medidor)}</strong></div>
-                            <div class="text-[10px] text-slate-600">Dir.: ${esc(f.direccion || 'Calle San Antonio')}</div>
+                <div class="boleta-lote-item bg-white rounded p-3 text-[11px] space-y-2 text-slate-900 border border-slate-800">
+                    <div class="flex justify-between items-start border-b border-slate-400 pb-1.5">
+                        <div class="leading-snug">
+                            <div class="font-bold text-xs uppercase">Junta de Saneamiento Santa Rosa Mi II. Calle San Antonio</div>
+                            <div>Nombres del usuario: <strong>${esc(f.nombre)}</strong></div>
+                            <div>C.I.N°: <strong>${esc(f.ci || '')}</strong></div>
+                            <div>Dirección: ${esc(f.direccion || 'Calle San Antonio')}</div>
+                            <div>Medidor N°: <strong>${esc(f.medidor || '')}</strong></div>
                         </div>
-                        <div class="text-right font-bold text-xs">N° ${esc(f.num_factura || f.numFactura)}</div>
+                        <div class="font-bold text-xs whitespace-nowrap pl-2">N° ${esc(f.num_factura || f.numFactura)}</div>
                     </div>
-                    <div class="grid grid-cols-5 gap-1 bg-slate-50 border rounded p-1 text-center text-[10px]">
-                        <div>Ciclo: <strong>${esc(f.ciclo)}</strong></div>
-                        <div>Emisión: ${esc(f.emision)}</div>
-                        <div>Venc.: ${esc(f.vencimiento)}</div>
-                        <div>Lect.: ${ant.toLocaleString()} → ${act.toLocaleString()}</div>
-                        <div>Consumo: <strong>${consumo.toLocaleString()} L</strong></div>
+
+                    <div class="border border-slate-800 px-2 py-1 text-center text-[10px] font-semibold leading-tight">
+                        <div>Ciclo: ${esc(cicloCorto || f.ciclo || '-')}   Período: ${esc(f.ciclo || '-')}</div>
+                        <div>Emisión: ${esc(fmtFecha(f.emision))}   Vencimiento: ${esc(fmtFecha(f.vencimiento))}</div>
                     </div>
-                    <div class="flex justify-between items-center gap-3 pt-1">
-                        <div class="space-y-0.5 text-[10px]">
-                            <div>Agua: <strong>${(esExonerado ? 0 : (Number(f.monto_agua) || 0)).toLocaleString()} Gs.</strong> · Deuda ant.: <strong>${(esExonerado ? 0 : (Number(f.deuda_anterior) || 0)).toLocaleString()} Gs.</strong> · Otros: <strong>${(esExonerado ? 0 : (Number(f.monto_otros) || 0)).toLocaleString()} Gs.</strong></div>
-                            <div class="text-sm font-bold text-blue-900">Total a pagar: ${total.toLocaleString()} Gs.${esParcial(f) ? ` · Saldo: ${saldoDe(f).toLocaleString()} Gs.` : ''}</div>
-                            ${f.comentario ? `<div class="text-[10px] text-amber-900 truncate max-w-[460px]">Obs.: ${esc(f.comentario)}</div>` : ''}
+
+                    <table class="w-full border-collapse border border-slate-800 text-center text-[10px]">
+                        <thead>
+                            <tr class="font-bold">
+                                <th class="border border-slate-800 px-1 py-0.5">Lectura actual</th>
+                                <th class="border border-slate-800 px-1 py-0.5">Lectura anterior</th>
+                                <th class="border border-slate-800 px-1 py-0.5">Consumo</th>
+                                <th class="border border-slate-800 px-1 py-0.5">Consumo mínimo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border border-slate-800 px-1 py-0.5">${act.toLocaleString()}</td>
+                                <td class="border border-slate-800 px-1 py-0.5">${ant.toLocaleString()}</td>
+                                <td class="border border-slate-800 px-1 py-0.5 font-bold">${consumo.toLocaleString()} L</td>
+                                <td class="border border-slate-800 px-1 py-0.5">15.000 L</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="border border-slate-800 p-1.5 text-left text-[9px] leading-tight space-y-0.5">
+                                    <div class="font-bold">Información importante sobre el pago:</div>
+                                    <div>* Cada usuario abonará veinte mil gs. hasta 15 mil litros de agua utilizadas, eso corresponde al pago mínimo.</div>
+                                    <div>* Desde 15.001 hasta 25.000 litros se abonará 2 gs. más por cada litro de agua utilizada.</div>
+                                    <div>* Desde 25.001 en adelante se abonará la suma de 3 gs. más por cada litro de agua utilizada.</div>
+                                    <div class="italic pt-0.5">El uso racional del agua ayuda a garantizar la disponibilidad para futura generación, cuidémosla, juntos podemos!!!</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <table class="w-full border-collapse border border-slate-800 text-[10px]">
+                        <thead>
+                            <tr>
+                                <th class="border border-slate-800 px-1.5 py-0.5 text-left">CONCEPTO:</th>
+                                <th class="border border-slate-800 px-1.5 py-0.5 text-right w-28">Valor a pagar/Gs.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border border-slate-800 px-1.5 py-0.5">-Consumo de agua potable.</td>
+                                <td class="border border-slate-800 px-1.5 py-0.5 text-right">${agua.toLocaleString()}</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-800 px-1.5 py-0.5">Deuda anterior (meses pendientes)</td>
+                                <td class="border border-slate-800 px-1.5 py-0.5 text-right">${deuda.toLocaleString()}</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-800 px-1.5 py-0.5">${esc(conceptoOtros)}</td>
+                                <td class="border border-slate-800 px-1.5 py-0.5 text-right">${otros.toLocaleString()}</td>
+                            </tr>
+                            <tr class="font-bold text-[11px]">
+                                <td class="border border-slate-800 px-1.5 py-0.5">Total a pagar:</td>
+                                <td class="border border-slate-800 px-1.5 py-0.5 text-right">${total.toLocaleString()}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    ${comentario ? `
+                    <div class="border border-amber-300 bg-amber-50 rounded p-1.5 text-[9.5px] text-slate-800">
+                        <div class="font-bold uppercase text-[8.5px] text-amber-900">Observación / Detalle:</div>
+                        <div class="obs-texto mt-0.5">${esc(comentario)}</div>
+                    </div>` : ''}
+
+                    <div class="pt-2 flex justify-between items-end gap-2">
+                        <div class="w-16 h-16 rounded-full border-2 border-purple-800 text-purple-900 flex flex-col items-center justify-center p-1 text-[6.5px] font-bold leading-tight shrink-0 uppercase text-center">
+                            <span>JUNTA DE SANEAMIENTO</span>
+                            <span class="text-[7px]">SANTA ROSA MI II</span>
+                            <span class="text-[6px]">CURUGUATY - CANINDEYÚ</span>
                         </div>
-                        <div class="text-center shrink-0">
-                            <div class="${sello} font-bold px-2 py-0.5 text-[10px] rounded uppercase">${esc(estadoTexto(f))}</div>
-                            <div class="text-[9px] mt-0.5">${esc(f.fecha_pago || f.vencimiento || '')}</div>
+                        <div class="text-center shrink-0 min-w-[105px]">
+                            <div class="${sello} font-bold px-2.5 py-0.5 text-[10px] rounded mb-0.5 uppercase tracking-wider">
+                                ${esc(estadoTexto(f))}
+                            </div>
+                            <div class="text-[8.5px] font-semibold">${esc(f.estado === 'PAGADO' ? fmtFecha(f.fecha_pago) : '----')}</div>
                         </div>
                     </div>
                 </div>`;
@@ -1322,10 +1426,10 @@
             const hojas = [];
             for (let i = 0; i < ultimas.length; i += 2) {
                 const par = ultimas.slice(i, i + 2);
-                hojas.push(`<div class="hoja-lote-2x space-y-3">${par.map(renderBoletaCompacta).join('')}</div>`);
+                hojas.push(`<div class="hoja-lote-2x">${par.map(renderBoletaCompacta).join('')}</div>`);
             }
 
-            resumen.textContent = `${ultimas.length} usuario(s) · ${hojas.length} hoja(s) (2 facturas por hoja)`;
+            resumen.textContent = `${ultimas.length} usuario(s) · ${hojas.length} hoja(s) (2 lado a lado)`;
             cont.innerHTML = hojas.join('');
         }
 
@@ -2026,7 +2130,7 @@
                 renderFacturasEmitidas();
                 refrescarReporte();
             } catch (error) {
-                console.error("Error al conectar con la API de facturas:", error);
+                console.error(error);
             }
         }
 
@@ -2039,7 +2143,7 @@
                     refrescarReporte();
                 }
             } catch (error) {
-                console.error("Error al conectar con la API de gastos:", error);
+                console.error(error);
             }
         }
 
@@ -2247,6 +2351,7 @@
                 return acc + aFavor;
             }, 0);
             const totalEntregado = pagadoDe(f) + excedenteGenerado;
+            const conceptoOtros = extraerConceptoDeFactura(f);
 
             modalContenido.innerHTML = `
                 <div class="flex justify-between items-start border-b pb-2">
@@ -2306,12 +2411,12 @@
                             <td class="border border-slate-300 p-1">-Consumo de agua potable.</td>
                             <td class="border border-slate-300 p-1 text-right">${esExonerado ? '0' : parseInt(f.monto_agua || f.montoAgua).toLocaleString()}</td>
                         </tr>
-                        ${!esExonerado && Number(f.deuda_anterior) > 0 ? `<tr>
-                            <td class="border border-slate-300 p-1">Deuda anterior (meses pendientes)</td>
-                            <td class="border border-slate-300 p-1 text-right">${parseInt(f.deuda_anterior).toLocaleString()}</td>
-                        </tr>` : ''}
                         <tr>
-                            <td class="border border-slate-300 p-1">Otros: (Deuda / Recargos / Conexión)</td>
+                            <td class="border border-slate-300 p-1">Deuda anterior (meses pendientes)</td>
+                            <td class="border border-slate-300 p-1 text-right">${esExonerado ? '0' : parseInt(f.deuda_anterior || 0).toLocaleString()}</td>
+                        </tr>
+                        <tr>
+                            <td class="border border-slate-300 p-1">${esc(conceptoOtros)}</td>
                             <td class="border border-slate-300 p-1 text-right">${esExonerado ? '0' : parseInt(f.monto_otros || f.montoOtros || 0).toLocaleString()}</td>
                         </tr>
                         <tr class="font-bold text-sm bg-slate-50">
@@ -2354,7 +2459,7 @@
                         <div class="${selloClase} font-bold px-3 py-1 text-xs rounded mb-1 uppercase tracking-wider">
                             ${esc(estadoTexto(f))}
                         </div>
-                        <p class="text-[10px] font-semibold">${esc(f.fecha_pago || f.vencimiento)}</p>
+                        <p class="text-[10px] font-semibold">${esc(f.estado === 'PAGADO' ? (f.fecha_pago || f.vencimiento) : '----')}</p>
                     </div>
                 </div>
             `;
@@ -3175,43 +3280,39 @@
                 .sort((x, y) => x.orden.localeCompare(y.orden) || x.ciclo.localeCompare(y.ciclo));
             document.getElementById('rep-tabla-ciclos').innerHTML = listaCiclos.map(c => {
                 const porCobrar = Math.max(0, c.facturado - c.cobrado);
-                const pct = c.facturado > 0 ? Math.round(c.cobrado / c.facturado * 100) + '%' : '-';
+                const pct = c.facturado > 0 ? Math.min(100, Math.round((c.cobrado / c.facturado) * 100)) : 0;
                 return `<tr class="border-b border-slate-100">
                     <td class="p-2 font-semibold text-slate-700">${esc(c.ciclo)}</td>
                     <td class="p-2 text-right">${c.facturado.toLocaleString()}</td>
-                    <td class="p-2 text-right text-green-600">${c.cobrado.toLocaleString()}</td>
-                    <td class="p-2 text-right ${porCobrar > 0 ? 'text-red-600 font-semibold' : 'text-slate-400'}">${porCobrar.toLocaleString()}</td>
-                    <td class="p-2 text-right">${pct}</td>
+                    <td class="p-2 text-right text-green-600 font-semibold">${c.cobrado.toLocaleString()}</td>
+                    <td class="p-2 text-right text-red-600">${porCobrar.toLocaleString()}</td>
+                    <td class="p-2 text-right">${c.facturado > 0 ? pct + '%' : '-'}</td>
                 </tr>`;
-            }).join('') || '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">Sin ciclos para este año</td></tr>';
+            }).join('') || '<tr><td colspan="5" class="p-3 text-center text-slate-400 text-xs">Sin ciclos en este año</td></tr>';
 
-            const idDe = a => (a.pago ? Number(a.pago.id) : 1e9 + Number(a.anticipo.id));
-            const nombreDe = a => a.factura ? a.factura.nombre
-                : ((usuarios.find(u => Number(u.id) === Number(a.anticipo.usuario_id)) || {}).nombre || '-');
-            const detalle = delPeriodo.slice().sort((x, y) =>
-                String(x.fecha).localeCompare(String(y.fecha)) || idDe(x) - idDe(y) ||
-                ordenCiclo(x.ciclo).localeCompare(ordenCiclo(y.ciclo)));
             const terminoCobros = (document.getElementById('buscar-cobros') || {}).value || '';
-            const visibles = detalle.filter(a => coincideBusqueda([
-                a.fecha, nombreDe(a), a.ciclo,
-                a.origen ? a.origen.num_factura : '', a.origen ? String(a.origen.emision).slice(0, 10) : '',
-                a.factura ? a.factura.ci : '', a.factura ? a.factura.medidor : '',
-                a.monto, a.deAdelanto ? 'saldo a favor adelanto' : ''
-            ], terminoCobros));
-            const totalVisible = visibles.reduce((acc, a) => acc + a.monto, 0);
-            document.getElementById('rep-cobros-resumen').textContent = terminoCobros.trim()
-                ? `${visibles.length} de ${detalle.length} cobros · ${totalVisible.toLocaleString()} Gs.`
-                : `${detalle.length} cobro(s) · ${totalVisible.toLocaleString()} Gs.`;
-            document.getElementById('rep-tabla-cobros').innerHTML = visibles.map(a => `
+            const detalleCobros = delPeriodo
+                .map(a => {
+                    const u = a.anticipo ? usuarios.find(x => Number(x.id) === Number(a.anticipo.usuario_id)) : null;
+                    const nombre = a.factura ? a.factura.nombre : (u ? u.nombre : 'Usuario');
+                    const numFactura = a.origen ? a.origen.num_factura : (a.factura ? a.factura.num_factura : '-');
+                    const emitida = a.origen ? a.origen.emision : (a.factura ? a.factura.emision : '-');
+                    return { fecha: a.fecha, nombre, ciclo: a.ciclo, numFactura, emitida, monto: a.monto };
+                })
+                .filter(d => coincideBusqueda([d.fecha, d.nombre, d.ciclo, d.numFactura, d.emitida, d.monto], terminoCobros))
+                .sort((x, y) => String(y.fecha).localeCompare(String(x.fecha)));
+
+            document.getElementById('rep-cobros-resumen').textContent = `${detalleCobros.length} cobro(s)`;
+            document.getElementById('rep-tabla-cobros').innerHTML = detalleCobros.map(d => `
                 <tr class="border-b border-slate-100">
-                    <td class="p-2 whitespace-nowrap">${esc(a.fecha)}</td>
-                    <td class="p-2">${esc(nombreDe(a))}</td>
-                    <td class="p-2 font-semibold text-slate-700">${esc(a.ciclo)}${a.deAdelanto && a.origen ? ' <span class="text-[10px] font-normal text-green-700">(saldo a favor)</span>' : ''}</td>
-                    <td class="p-2">${a.origen ? esc(a.origen.num_factura) : '-'}</td>
-                    <td class="p-2 whitespace-nowrap">${a.origen ? esc(String(a.origen.emision).slice(0, 10)) : '-'}</td>
-                    <td class="p-2 text-right font-semibold text-green-600">${a.monto.toLocaleString()}</td>
-                </tr>`).join('') ||
-                `<tr><td colspan="6" class="p-3 text-center text-slate-400 text-xs">${terminoCobros.trim() ? 'Ningún cobro coincide con la búsqueda' : 'Sin cobros en este período'}</td></tr>`;
+                    <td class="p-2 text-xs">${esc(d.fecha)}</td>
+                    <td class="p-2 text-xs font-semibold text-slate-700">${esc(d.nombre)}</td>
+                    <td class="p-2 text-xs">${esc(d.ciclo)}</td>
+                    <td class="p-2 text-xs">${esc(d.numFactura)}</td>
+                    <td class="p-2 text-xs">${esc(d.emitida)}</td>
+                    <td class="p-2 text-xs text-right font-bold text-green-700">${(Number(d.monto) || 0).toLocaleString()}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="p-3 text-center text-slate-400 text-xs">Sin cobros para este filtro</td></tr>';
         }
     </script>
 </body>
