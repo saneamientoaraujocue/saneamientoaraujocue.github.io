@@ -113,32 +113,54 @@
                 padding: 10px;
                 z-index: 9999;
             }
-            #modal-lote-facturas:not(.hidden) #contenido-lote-imprimible,
-            #modal-lote-facturas:not(.hidden) #contenido-lote-imprimible * {
-                visibility: visible;
+            body.imprimiendo-lote > *:not(#modal-lote-facturas) {
+                display: none !important;
             }
-            #modal-lote-facturas:not(.hidden) #contenido-lote-imprimible {
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 100%;
-                max-height: none;
-                overflow: visible;
-                margin: 0;
-                padding: 0;
-                z-index: 9999;
+            body.imprimiendo-lote #modal-lote-facturas {
+                position: static !important;
+                display: block !important;
+                background: transparent !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+            body.imprimiendo-lote #modal-lote-facturas > div {
+                max-width: none !important;
+                max-height: none !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body.imprimiendo-lote #contenido-lote-imprimible,
+            body.imprimiendo-lote #contenido-lote-imprimible * {
+                visibility: visible !important;
+            }
+            body.imprimiendo-lote #contenido-lote-imprimible {
+                position: static !important;
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.imprimiendo-lote #contenido-lote-imprimible > * + * {
+                margin-top: 0 !important;
             }
             .hoja-lote-2x {
                 display: grid !important;
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
                 gap: 8mm !important;
                 width: 100%;
-                page-break-after: always;
-                break-after: page;
+                align-items: start;
+                page-break-after: always !important;
+                break-after: page !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
             }
             .hoja-lote-2x:last-child {
-                page-break-after: auto;
-                break-after: auto;
+                page-break-after: auto !important;
+                break-after: auto !important;
             }
             .hoja-lote-2x .boleta-lote-item:first-child {
                 border-right: 1.5px dashed #475569;
@@ -1137,7 +1159,7 @@
             }
         }
 
-      function esc(t) {
+        function esc(t) {
     return String(t ?? '').replace(/[&<>"']/g, c => ({
         '&': '&amp;',
         '<': '&lt;',
@@ -1146,6 +1168,7 @@
         "'": '&#39;'
     }[c]));
 }
+
         function pagadoDe(f) { return Number(f.monto_pagado) || 0; }
         function saldoDe(f) {
             if (f.estado === 'EXONERADO') return 0;
@@ -1262,6 +1285,11 @@
         }
 
         function imprimirLoteFacturas() {
+            document.body.classList.add('imprimiendo-lote');
+            window.addEventListener('afterprint', function limpiar() {
+                document.body.classList.remove('imprimiendo-lote');
+                window.removeEventListener('afterprint', limpiar);
+            });
             window.print();
         }
 
